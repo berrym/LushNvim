@@ -1,10 +1,13 @@
--- nvim-dap setup. Moved out of lazy.lua so :LushReload re-runs it cleanly.
+-- nvim-dap setup. Lives here, not in lazy.lua, so :LushReload re-runs it.
 --
--- The nvim-dap plugin spec keeps `keys = {...}` as lazy-load triggers, but in
--- practice dap is loaded eagerly anyway because lualine's "nvim-dap-ui"
--- extension requires it via the require chain at startup. So we just call
--- require + setup directly — wrapped in pcall so disabling DAP via
--- enable_plugins still works cleanly.
+-- nvim-dap is lazy-loaded: nothing in this file runs its setup at startup.
+-- The plugin loads on a debug key or :Dap* command (lazy.lua), on any
+-- require("dap"), or from the saved-breakpoints check below. Its spec's
+-- `config` then sources this file again, and this time setup runs, before
+-- the key or call that triggered the load continues.
+--
+-- Setup ends by firing `User LushDapSetup`. Language files (python.lua,
+-- go.lua, typescript.lua) register their adapters on that event.
 
 local utils = require("config.utils")
 local group = utils.get_plugin_group()
@@ -12,6 +15,39 @@ local group = utils.get_plugin_group()
 if not utils.enabled(group, "dap") then
   return
 end
+
+if not utils.plugin_loaded("nvim-dap") then
+  -- Breakpoint signs saved by persistent-breakpoints need nvim-dap to be
+  -- drawn. Load it as soon as a file is shown in a directory that has saved
+  -- breakpoints (same file name scheme as the plugin: cwd with "/" -> "_").
+  -- The check is scheduled so it sees the directory the autochdir in
+  -- autocommands.lua picks; that one runs on BufWinEnter and, being a cd from
+  -- inside an autocommand, fires no DirChanged.
+  local aug = vim.api.nvim_create_augroup("lush_dap_saved_breakpoints", { clear = true })
+  if utils.enabled(group, "persistent_breakpoints") then
+    local function load_if_saved()
+      local cwd = vim.uv.cwd()
+      if not cwd or utils.plugin_loaded("nvim-dap") then
+        return
+      end
+      local saved = vim.fn.stdpath("data") .. "/breakpoints/" .. cwd:gsub("/", "_") .. ".json"
+      local stat = vim.uv.fs_stat(saved)
+      -- "{}" and "[]" are what an emptied breakpoint list is saved as
+      if stat and stat.size > 2 then
+        vim.api.nvim_clear_autocmds({ group = aug })
+        require("lazy").load({ plugins = { "nvim-dap" } })
+      end
+    end
+    vim.api.nvim_create_autocmd({ "BufWinEnter", "DirChanged" }, {
+      group = aug,
+      callback = function()
+        vim.schedule(load_if_saved)
+      end,
+    })
+  end
+  return
+end
+pcall(vim.api.nvim_del_augroup_by_name, "lush_dap_saved_breakpoints")
 
 local function setup_dap()
   local dap = require("dap")
@@ -285,6 +321,8 @@ local function setup_dap()
         save_dir = vim.fn.stdpath("data") .. "/breakpoints",
         load_breakpoints_event = { "BufReadPost" },
       })
+      -- Files read before nvim-dap loaded missed that BufReadPost
+      pcall(require("persistent-breakpoints.api").load_breakpoints)
     end
   end
 
@@ -301,4 +339,5 @@ end
 local ok_dap = pcall(require, "dap")
 if ok_dap then
   setup_dap()
+  vim.api.nvim_exec_autocmds("User", { pattern = "LushDapSetup", modeline = false })
 end

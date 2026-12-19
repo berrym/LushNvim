@@ -164,10 +164,13 @@ end
 -- is unmaintained and unnecessary since js-debug v1.77 shipped dapDebugServer.js).
 -- ════════════════════════════════════════════════════════════════════════════
 if utils.enabled(group, "dap") and utils.enabled(group, "dap_js") then
-  local ok_dap, dap = pcall(require, "dap")
-  if ok_dap then
-    local js_debug = vim.fn.stdpath("data")
-      .. "/mason/packages/js-debug-adapter/js-debug/src/dapDebugServer.js"
+  local js_debug = vim.fn.stdpath("data")
+    .. "/mason/packages/js-debug-adapter/js-debug/src/dapDebugServer.js"
+
+  -- nvim-dap is lazy-loaded, so adapters and configurations are registered
+  -- when it is set up, not at startup.
+  utils.on_dap_setup("typescript", function()
+    local dap = require("dap")
 
     local function server_adapter()
       return {
@@ -249,46 +252,46 @@ if utils.enabled(group, "dap") and utils.enabled(group, "dap_js") then
     for _, ft in ipairs({ "javascript", "javascriptreact", "typescript", "typescriptreact" }) do
       dap.configurations[ft] = js_configs
     end
+  end)
 
-    -- Debug keybindings in JS/TS buffers.
+  -- Debug keybindings in JS/TS buffers.
+  vim.api.nvim_create_autocmd("FileType", {
+    group = vim.api.nvim_create_augroup("lush_ts_dap_keymaps", { clear = true }),
+    pattern = JS_FTS,
+    callback = function(args)
+      local opts = { buffer = args.buf, silent = true }
+      local bind = function(lhs, rhs, desc)
+        map("n", lhs, rhs, vim.tbl_extend("force", opts, { desc = desc }))
+      end
+      bind("<leader>jD", function()
+        require("dap").continue()
+      end, "Debug (pick config)")
+      bind("<leader>jb", function()
+        -- Shortcut to launch Chrome config directly
+        require("dap").run({
+          type = "pwa-chrome",
+          request = "launch",
+          name = "Chrome localhost:3000",
+          url = "http://localhost:3000",
+          webRoot = "${workspaceFolder}",
+          sourceMaps = true,
+        })
+      end, "Debug browser (Chrome)")
+    end,
+  })
+
+  -- Sanity warning if mason hasn't installed js-debug yet.
+  if vim.fn.filereadable(js_debug) == 0 then
     vim.api.nvim_create_autocmd("FileType", {
-      group = vim.api.nvim_create_augroup("lush_ts_dap_keymaps", { clear = true }),
+      group = vim.api.nvim_create_augroup("lush_ts_dap_missing_warn", { clear = true }),
       pattern = JS_FTS,
-      callback = function(args)
-        local opts = { buffer = args.buf, silent = true }
-        local bind = function(lhs, rhs, desc)
-          map("n", lhs, rhs, vim.tbl_extend("force", opts, { desc = desc }))
-        end
-        bind("<leader>jD", function()
-          dap.continue()
-        end, "Debug (pick config)")
-        bind("<leader>jb", function()
-          -- Shortcut to launch Chrome config directly
-          dap.run({
-            type = "pwa-chrome",
-            request = "launch",
-            name = "Chrome localhost:3000",
-            url = "http://localhost:3000",
-            webRoot = "${workspaceFolder}",
-            sourceMaps = true,
-          })
-        end, "Debug browser (Chrome)")
+      once = true,
+      callback = function()
+        utils.notify_warn(
+          "js-debug-adapter not installed — run :Mason or :LushUpdate",
+          "JS/TS DAP"
+        )
       end,
     })
-
-    -- Sanity warning if mason hasn't installed js-debug yet.
-    if vim.fn.filereadable(js_debug) == 0 then
-      vim.api.nvim_create_autocmd("FileType", {
-        group = vim.api.nvim_create_augroup("lush_ts_dap_missing_warn", { clear = true }),
-        pattern = JS_FTS,
-        once = true,
-        callback = function()
-          utils.notify_warn(
-            "js-debug-adapter not installed — run :Mason or :LushUpdate",
-            "JS/TS DAP"
-          )
-        end,
-      })
-    end
   end
 end

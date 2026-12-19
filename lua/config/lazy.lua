@@ -212,6 +212,16 @@ local plugins = {
       { "nvim-telescope/telescope-dap.nvim" },
       { "Weissle/persistent-breakpoints.nvim" },
     },
+    cmd = {
+      "DapContinue",
+      "DapNew",
+      "DapToggleBreakpoint",
+      "DapClearBreakpoints",
+      "DapToggleRepl",
+      "DapEval",
+      "DapShowLog",
+      "DapSetLogLevel",
+    },
     -- keys trigger lazy loading AND define all debug keybindings
     keys = {
       -- Core flow
@@ -501,9 +511,11 @@ local plugins = {
       { "<leader>df", "<CMD>Telescope dap list_breakpoints<CR>", desc = "Find breakpoints" },
       { "<leader>dD", "<CMD>Telescope dap configurations<CR>", desc = "Debug configurations" },
     },
-    -- config lives in after/plugin/dap.lua so :LushReload picks up changes.
-    -- That file hooks the User LazyLoad event to fire setup when keys-trigger
-    -- loading brings nvim-dap up.
+    -- Setup lives in after/plugin/dap.lua so :LushReload picks up changes.
+    -- That file does nothing until nvim-dap is loaded, so source it again now.
+    config = function()
+      vim.cmd.runtime("after/plugin/dap.lua")
+    end,
   },
   -- nvim-notify: setup lives in after/plugin/notify.lua so :LushReload picks
   -- up config changes (lazy's `config = function` runs exactly once at load).

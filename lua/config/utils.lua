@@ -246,6 +246,33 @@ _G.lush_tracked_keymaps = _G.lush_tracked_keymaps or {}
 
 -- Drop-in replacement for vim.keymap.set that records every (mode, lhs) pair
 -- in the registry. Buffer-local mappings are skipped (they die with the buf).
+-- True once lazy.nvim has loaded the named plugin. after/plugin files use it
+-- to skip setup for a plugin that is still waiting on its lazy-load trigger.
+M.plugin_loaded = function(name)
+  local ok, lazy_config = pcall(require, "lazy.core.config")
+  local plugin = ok and lazy_config.plugins[name]
+  return plugin ~= nil and plugin ~= false and plugin._.loaded ~= nil
+end
+
+-- Run fn once nvim-dap has been set up (after/plugin/dap.lua): now if it
+-- already is, otherwise when that file fires `User LushDapSetup`. `key` names
+-- the caller, so sourcing its file again replaces the pending callback.
+M.on_dap_setup = function(key, fn)
+  local aug = vim.api.nvim_create_augroup("lush_dap_setup_" .. key, { clear = true })
+  if M.plugin_loaded("nvim-dap") then
+    fn()
+    return
+  end
+  vim.api.nvim_create_autocmd("User", {
+    group = aug,
+    pattern = "LushDapSetup",
+    once = true,
+    callback = function()
+      fn()
+    end,
+  })
+end
+
 M.map = function(mode, lhs, rhs, opts)
   opts = opts or {}
   if not opts.buffer then

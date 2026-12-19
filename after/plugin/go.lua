@@ -91,33 +91,43 @@ end
 -- Go Debug Configuration (nvim-dap-go)
 -- ════════════════════════════════════════════════════════════════════════════
 if utils.enabled(group, "dap") and utils.enabled(group, "dap_go") then
-  local ok_dap_go, dap_go = pcall(require, "dap-go")
-  if ok_dap_go then
-    dap_go.setup({
-      delve = {
-        path = vim.fn.stdpath("data") .. "/mason/bin/dlv",
-        initialize_timeout_sec = 20,
-        port = "${port}",
-      },
-    })
+  -- nvim-dap is lazy-loaded, so the adapter is registered when it is set up,
+  -- not at startup.
+  utils.on_dap_setup("go", function()
+    local ok_dap_go, dap_go = pcall(require, "dap-go")
+    if ok_dap_go then
+      dap_go.setup({
+        delve = {
+          path = vim.fn.stdpath("data") .. "/mason/bin/dlv",
+          initialize_timeout_sec = 20,
+          port = "${port}",
+        },
+      })
+    end
+  end)
 
-    vim.api.nvim_create_autocmd("FileType", {
-      pattern = { "go", "gomod" },
-      callback = function(args)
-        local opts = { buffer = args.buf, silent = true }
-
-        map("n", "<leader>Gd", function()
-          require("dap").continue()
-        end, vim.tbl_extend("force", opts, { desc = "Debug file" }))
-
-        map("n", "<leader>GT", function()
-          dap_go.debug_test()
-        end, vim.tbl_extend("force", opts, { desc = "Debug test" }))
-
-        map("n", "<leader>GL", function()
-          dap_go.debug_last_test()
-        end, vim.tbl_extend("force", opts, { desc = "Debug last test" }))
-      end,
-    })
+  -- require("dap") first: it loads nvim-dap, which runs the setup above.
+  local function dap_go()
+    require("dap")
+    return require("dap-go")
   end
+
+  vim.api.nvim_create_autocmd("FileType", {
+    pattern = { "go", "gomod" },
+    callback = function(args)
+      local opts = { buffer = args.buf, silent = true }
+
+      map("n", "<leader>Gd", function()
+        require("dap").continue()
+      end, vim.tbl_extend("force", opts, { desc = "Debug file" }))
+
+      map("n", "<leader>GT", function()
+        dap_go().debug_test()
+      end, vim.tbl_extend("force", opts, { desc = "Debug test" }))
+
+      map("n", "<leader>GL", function()
+        dap_go().debug_last_test()
+      end, vim.tbl_extend("force", opts, { desc = "Debug last test" }))
+    end,
+  })
 end

@@ -61,33 +61,43 @@ end
 -- Python Debug Configuration (nvim-dap-python)
 -- ════════════════════════════════════════════════════════════════════════════
 if utils.enabled(group, "dap") and utils.enabled(group, "dap_python") then
-  local ok_dap_py, dap_python = pcall(require, "dap-python")
-  if ok_dap_py then
-    local debugpy_path = vim.fn.stdpath("data") .. "/mason/packages/debugpy/venv/bin/python"
-    dap_python.setup(debugpy_path)
-    dap_python.test_runner = "pytest"
+  -- nvim-dap is lazy-loaded, so the adapter is registered when it is set up,
+  -- not at startup.
+  utils.on_dap_setup("python", function()
+    local ok_dap_py, dap_python = pcall(require, "dap-python")
+    if ok_dap_py then
+      local debugpy_path = vim.fn.stdpath("data") .. "/mason/packages/debugpy/venv/bin/python"
+      dap_python.setup(debugpy_path)
+      dap_python.test_runner = "pytest"
+    end
+  end)
 
-    vim.api.nvim_create_autocmd("FileType", {
-      pattern = "python",
-      callback = function(args)
-        local opts = { buffer = args.buf, silent = true }
-
-        map("n", "<leader>pd", function()
-          require("dap").continue()
-        end, vim.tbl_extend("force", opts, { desc = "Debug file" }))
-
-        map("n", "<leader>pt", function()
-          dap_python.test_method()
-        end, vim.tbl_extend("force", opts, { desc = "Debug test method" }))
-
-        map("n", "<leader>pT", function()
-          dap_python.test_class()
-        end, vim.tbl_extend("force", opts, { desc = "Debug test class" }))
-
-        map("v", "<leader>pd", function()
-          dap_python.debug_selection()
-        end, vim.tbl_extend("force", opts, { desc = "Debug selection" }))
-      end,
-    })
+  -- require("dap") first: it loads nvim-dap, which runs the setup above.
+  local function dap_python()
+    require("dap")
+    return require("dap-python")
   end
+
+  vim.api.nvim_create_autocmd("FileType", {
+    pattern = "python",
+    callback = function(args)
+      local opts = { buffer = args.buf, silent = true }
+
+      map("n", "<leader>pd", function()
+        require("dap").continue()
+      end, vim.tbl_extend("force", opts, { desc = "Debug file" }))
+
+      map("n", "<leader>pt", function()
+        dap_python().test_method()
+      end, vim.tbl_extend("force", opts, { desc = "Debug test method" }))
+
+      map("n", "<leader>pT", function()
+        dap_python().test_class()
+      end, vim.tbl_extend("force", opts, { desc = "Debug test class" }))
+
+      map("v", "<leader>pd", function()
+        dap_python().debug_selection()
+      end, vim.tbl_extend("force", opts, { desc = "Debug selection" }))
+    end,
+  })
 end
