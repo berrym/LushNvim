@@ -116,6 +116,16 @@ LushNvim includes built-in commands for inspection, configuration, and reload:
 - **after/plugin re-source** — every plugin's setup is re-run, so config changes take effect without restart.
 - **LSP restart** — already-attached clients pick up new `lsp_configs` automatically.
 
+### Smoke test
+
+`scripts/smoke.sh` starts Neovim with this config, opens one sample file per enabled language bundle, loads the debugger, runs `:LushReload` and `:checkhealth lush`, and fails if anything raised an error. Run it before committing a `lazy-lock.json` bump or a config change:
+
+```sh
+scripts/smoke.sh
+```
+
+It takes about 30 seconds and exits non-zero on failure. Deprecation notices and other warnings are listed but do not fail the run. Sample files live in a throwaway directory; when adding a bundle to `languages.lua`, add its sample to `scripts/smoke.lua`.
+
 
 ## Keybindings
 
@@ -264,6 +274,7 @@ lua/
     snacks_opts.lua     snacks.nvim opts builder (reload-aware)
     statuslines/        Lualine style definitions (lush, fox, evil, etc.)
 after/plugin/       Plugin-specific configuration (one file per plugin/feature)
+scripts/            smoke.sh + smoke.lua: the smoke test
 init.lua            Entry point
 ```
 
