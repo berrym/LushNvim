@@ -88,6 +88,27 @@ M.check = function()
     end
   end
 
+  -- rust-analyzer: one copy only, and rustup's is preferred because it stays
+  -- in step with the toolchain. Neovim finds Mason's first when both exist.
+  if uc.enable_plugins and uc.enable_plugins.rustaceanvim then
+    h.start("Rust")
+    local from_rustup = vim.fn.executable("rustup") == 1
+      and vim.system({ "rustup", "which", "rust-analyzer" }):wait().code == 0
+    local from_mason = ok_reg and registry.is_installed("rust-analyzer")
+    if from_rustup and from_mason then
+      h.warn(
+        "rust-analyzer is installed by both rustup and Mason; Mason's copy is the one used"
+          .. "  :MasonUninstall rust-analyzer"
+      )
+    elseif from_rustup then
+      h.ok("rust-analyzer (rustup)")
+    elseif from_mason then
+      h.ok("rust-analyzer (Mason; `rustup component add rust-analyzer` is preferred)")
+    else
+      h.warn("rust-analyzer not found  rustup component add rust-analyzer")
+    end
+  end
+
   -- Treesitter parsers
   h.start("Treesitter Parsers")
   if uc.treesitter_ensure_installed then

@@ -390,8 +390,17 @@ M.lsp_configs = {
         hint = {
           enable = true,
         },
+        -- StyLua (null-ls source) formats Lua; one formatter is enough
+        format = {
+          enable = false,
+        },
       },
     },
+    -- lua_ls advertises formatting even when it is disabled above
+    on_attach = function(client)
+      client.server_capabilities.documentFormattingProvider = false
+      client.server_capabilities.documentRangeFormattingProvider = false
+    end,
     log_level = 2,
   },
   basedpyright = {
