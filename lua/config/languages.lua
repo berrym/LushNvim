@@ -365,13 +365,14 @@ M.bundles = {
     enable_plugins = {},
   },
   toml = {
-    mason_null_ls = { "taplo" },
+    -- tombi replaces taplo, which nvim-lspconfig deprecates (removed in 3.0)
+    mason_null_ls = { "tombi" },
     mason_dap = {},
     treesitter = { "toml" },
     formatting_servers = {},
     lsp_configs = {
-      taplo = {
-        cmd = { "taplo", "lsp", "stdio" },
+      tombi = {
+        cmd = { "tombi", "lsp" },
         filetypes = { "toml" },
       },
     },

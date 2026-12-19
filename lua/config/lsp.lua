@@ -24,9 +24,26 @@ if enabled(group, "lsp") then
 
   -- Mason setup (must come after vim.lsp.config calls)
   require("mason").setup()
+
+  -- mason-lspconfig enables every language server installed through Mason.
+  -- Keep it away from the ones something else already runs, or the buffer
+  -- gets two servers for the same job.
+  local auto_exclude = {
+    -- StyLua's --lsp mode: formatting already comes from the null-ls source
+    "stylua",
+  }
+  if enabled(group, "rustaceanvim") then
+    -- rustaceanvim starts and manages rust-analyzer itself
+    table.insert(auto_exclude, "rust_analyzer")
+  end
+  if type(configs) == "table" and configs.vtsls then
+    -- vtsls is the JS/TS server; ts_ls would duplicate it
+    table.insert(auto_exclude, "ts_ls")
+  end
   require("mason-lspconfig").setup({
-    -- automatic_enable = true is the default in v2; servers installed via Mason
-    -- are automatically enabled via vim.lsp.enable() using configs registered above
+    -- Servers installed via Mason are enabled with vim.lsp.enable(), using the
+    -- configs registered above.
+    automatic_enable = { exclude = auto_exclude },
   })
 
   vim.api.nvim_create_autocmd("LspAttach", {

@@ -113,7 +113,6 @@ M.mason_ensure_installed = {
     -- "goimports-reviser", -- gopls handles imports natively (faster)
     -- "revive", -- gopls staticcheck covers most linting
     "prettierd",
-    "typescript-language-server",
     "css-lsp",
     "html-lsp",
     "json-lsp",
@@ -479,8 +478,8 @@ M.lsp_configs = {
       },
     },
   },
-  taplo = {
-    cmd = { "taplo", "lsp", "stdio" },
+  tombi = {
+    cmd = { "tombi", "lsp" },
     filetypes = { "toml" },
   },
 }

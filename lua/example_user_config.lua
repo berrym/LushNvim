@@ -129,7 +129,7 @@ M.mason_ensure_installed = {
     --   This keeps rust-analyzer version synced with your toolchain (recommended by rustaceanvim)
     --   "shfmt",
     "stylua",
-    --   "typescript-language-server",
+    --   "vtsls",
     -- },
     -- dap = {
     --   "python",
@@ -404,8 +404,8 @@ M.lsp_configs = {
   --     },
   --   },
   -- },
-  -- taplo = {
-  --   cmd = { "taplo", "lsp", "stdio" },
+  -- tombi = {
+  --   cmd = { "tombi", "lsp" },
   --   filetypes = { "toml" },
   -- },
   -- ruby_lsp = {
