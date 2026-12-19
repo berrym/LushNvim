@@ -400,30 +400,7 @@ autocmd("BufWinEnter", {
 
     -- Prefer project root (via vim.fs.root) over raw file directory
     local filepath = vim.fn.expand("%:p")
-    local root = vim.fs.root(0, {
-      ".git",
-      "Makefile",
-      "CMakeLists.txt",
-      "meson.build",
-      "Cargo.toml",
-      "pyproject.toml",
-      "setup.py",
-      "setup.cfg",
-      "Pipfile",
-      "go.mod",
-      "package.json",
-      "tsconfig.json",
-      "pom.xml",
-      "build.gradle",
-      "build.gradle.kts",
-      "Gemfile",
-      "build.zig",
-      "cpanfile",
-      "Makefile.PL",
-      "docker-compose.yml",
-      "docker-compose.yaml",
-      ".editorconfig",
-    })
+    local root = vim.fs.root(0, utils.root_markers)
     local dir
     if root and filepath:find(root, 1, true) == 1 then
       dir = root

@@ -48,6 +48,45 @@ M.clear_tracked_opts = function()
 end
 
 -- check if inside a working git repository
+-- Files and directories that mark a project root. Shared by the autochdir in
+-- autocommands.lua and by project.nvim (after/plugin/project.lua), so both
+-- agree on where a project starts.
+M.root_markers = {
+  ".git",
+  -- Build systems
+  "Makefile",
+  "CMakeLists.txt",
+  "meson.build",
+  -- Rust
+  "Cargo.toml",
+  -- Python
+  "pyproject.toml",
+  "setup.py",
+  "setup.cfg",
+  "Pipfile",
+  -- Go
+  "go.mod",
+  -- JavaScript/TypeScript
+  "package.json",
+  "tsconfig.json",
+  -- Java
+  "pom.xml",
+  "build.gradle",
+  "build.gradle.kts",
+  -- Ruby
+  "Gemfile",
+  -- Zig
+  "build.zig",
+  -- Perl
+  "cpanfile",
+  "Makefile.PL",
+  -- Docker
+  "docker-compose.yml",
+  "docker-compose.yaml",
+  -- General
+  ".editorconfig",
+}
+
 M.is_git_repo = function()
   local _ = vim.fn.system("git rev-parse --is-inside-work-tree")
   return vim.v.shell_error == 0
