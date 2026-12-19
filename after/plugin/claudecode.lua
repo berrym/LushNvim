@@ -59,9 +59,11 @@ if utils.enabled(group, "claudecode") then
   local function terminal_config_for(position)
     local pos_config = position_configs[position]
     return {
-      -- Explicit (it is the plugin default) so a reload out of external mode
-      -- replaces the "none" provider that mode left in the plugin's state.
-      provider = "auto",
+      -- Pinned to an in-editor terminal. "auto" would open a Rex or Ghostty
+      -- (macOS) pane instead, which the managed-terminal layer below cannot
+      -- position. Being explicit also lets a reload out of external mode
+      -- replace the "none" provider that mode left in the plugin's state.
+      provider = utils.enabled(group, "snacks") and "snacks" or "native",
       split_side = (position == "left" or position == "right") and position or "right",
       split_width_percentage = pos_config.width > 0 and pos_config.width or 0.40,
       snacks_win_opts = pos_config,
