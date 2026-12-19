@@ -49,9 +49,6 @@ if utils.enabled(group, "project") then
     },
     -- Don't auto-chdir; autocommands.lua handles CWD management
     enable_autochdir = false,
-    -- Upstream bug: the git method calls getcwd() with 3 args (E118) when the cwd
-    -- no longer exists. The ".git" pattern above still detects repos.
-    use_git = false,
     silent_chdir = true,
     exclude_dirs = { vim.fn.expand("~") },
   })
