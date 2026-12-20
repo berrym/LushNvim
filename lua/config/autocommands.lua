@@ -240,8 +240,43 @@ autocmd({ "WinNew", "WinClosed", "BufWinEnter" }, {
             local on_left = col == 0
             local on_right = col > total / 2
             if (intended == "left" and not on_left) or (intended == "right" and not on_right) then
-              pcall(vim.cmd, "Neotree close")
-              pcall(vim.cmd, "Neotree show " .. intended)
+              -- Move the window; do not close and reopen the tree. Neo-tree
+              -- rebuilds its tree asynchronously after a reopen, and an event
+              -- that lands in between (a burst of new windows, as when the
+              -- debugger UI opens) makes it use the old, deleted buffer:
+              -- "neo-tree-follow error ... Invalid 'win'".
+              -- The tree gets its configured width back, and every other
+              -- side column keeps the width it had (the top window of a
+              -- column sets it for the whole column; bottom strips adapt).
+              local ok_nt, neotree = pcall(require, "neo-tree")
+              local width = ok_nt and tonumber(vim.tbl_get(neotree, "config", "window", "width"))
+                or vim.api.nvim_win_get_width(win)
+              local top_row = vim.api.nvim_win_get_position(win)[1]
+              local columns = {}
+              for _, other in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+                local floating = vim.api.nvim_win_get_config(other).relative ~= ""
+                if other ~= win and not floating and is_sidebar_win(other) then
+                  local pos = vim.api.nvim_win_get_position(other)
+                  if pos[1] == top_row then
+                    columns[#columns + 1] =
+                      { win = other, col = pos[2], width = vim.api.nvim_win_get_width(other) }
+                  end
+                end
+              end
+              table.sort(columns, function(a, b)
+                return a.col < b.col
+              end)
+              local equalalways = vim.o.equalalways
+              vim.o.equalalways = false
+              pcall(vim.api.nvim_win_call, win, function()
+                vim.cmd("wincmd " .. (intended == "left" and "H" or "L"))
+              end)
+              pcall(vim.api.nvim_win_set_width, win, width)
+              for _, column in ipairs(columns) do
+                pcall(vim.api.nvim_win_set_width, column.win, column.width)
+              end
+              vim.o.equalalways = equalalways
+              utils.lower_bottom_windows()
             end
             return
           end

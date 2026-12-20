@@ -310,6 +310,32 @@ M.on_dap_setup = function(key, fn)
   })
 end
 
+-- Move bottom panes (terminals, Claude) below neo-tree, so the tree spans
+-- only the top row instead of the full editor height. Used whenever the
+-- tree takes its place at the side: when it opens and when it is moved back.
+M.lower_bottom_windows = function()
+  local prev_win = vim.api.nvim_get_current_win()
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if vim.api.nvim_win_is_valid(win) then
+      local buf = vim.api.nvim_win_get_buf(win)
+      local cfg = vim.api.nvim_win_get_config(win)
+      local floating = cfg.relative and cfg.relative ~= ""
+      local is_bottom = vim.bo[buf].buftype == "terminal"
+        or vim.bo[buf].filetype == "snacks_terminal"
+      if not floating and is_bottom then
+        local height = vim.api.nvim_win_get_height(win)
+        vim.api.nvim_set_current_win(win)
+        vim.cmd("wincmd J")
+        -- Restore height after moving to full-width bottom
+        pcall(vim.api.nvim_win_set_height, win, height)
+      end
+    end
+  end
+  if vim.api.nvim_win_is_valid(prev_win) then
+    vim.api.nvim_set_current_win(prev_win)
+  end
+end
+
 -- True while Mason is installing a package.
 --
 -- Mason refuses to install a package that is already installing, and the
