@@ -138,6 +138,8 @@ if utils.enabled(group, "claudecode") then
     ["dapui_watches"] = true,
     ["dapui_console"] = true,
     ["dap-repl"] = true,
+    ["neotest-summary"] = true,
+    ["neotest-output-panel"] = true,
   }
 
   -- A "real" editor window: not floating, not a terminal, not a sidebar pane.

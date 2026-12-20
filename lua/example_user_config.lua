@@ -250,6 +250,9 @@ M.enable_plugins = {
   copilot = true,
   context = true,
   dap = true,
+  -- Tests: neotest on <leader>T. The neotest_<lang> adapter flags are set
+  -- by the language bundles.
+  neotest = true,
   diffview = true,
   flash = true,
   gitsigns = true,

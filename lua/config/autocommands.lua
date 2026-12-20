@@ -110,6 +110,8 @@ local sidebar_filetypes = {
   ["dapui_watches"] = true,
   ["dapui_console"] = true,
   ["dap-repl"] = true,
+  ["neotest-summary"] = true,
+  ["neotest-output-panel"] = true,
 }
 
 local function is_sidebar_win(win)

@@ -149,6 +149,7 @@ LushNvim uses a mnemonic keybinding system with which-key integration. Press `<l
 | `<leader>b` | Buffer | Buffer management |
 | `<leader>c` | Code/LSP | LSP actions (code action, rename, format) |
 | `<leader>d` | Debug | DAP debugging (breakpoints, step, terminate) |
+| `<leader>T` | Test | Run and debug tests in any language (neotest) |
 | `<leader>f` | Find | Telescope searches |
 | `<leader>g` | Git | Git operations and hunks |
 | `<leader>n` | Explorer | Neo-tree file explorer |
@@ -181,6 +182,25 @@ Go buffers format themselves: imports are organized and the file is formatted (s
 | `[c` / `]c` | Previous/next git hunk |
 | `<C-\>` | Toggle terminal |
 | `<Esc>` | Clear search highlights / dismiss notifications |
+
+### Testing
+
+Tests are run the same way in every language, through [neotest](https://github.com/nvim-neotest/neotest). The plugin loads the first time one of these keys is pressed.
+
+| Key | Action |
+|-----|--------|
+| `<leader>Tn` | Run the nearest test |
+| `<leader>Tf` | Run the tests in the current file |
+| `<leader>Ta` | Run all tests in the project |
+| `<leader>Tl` | Run the last test again |
+| `<leader>Td` | Debug the nearest test (nvim-dap) |
+| `<leader>Tx` | Stop running tests |
+| `<leader>Tw` | Watch the current file and rerun on change |
+| `<leader>To` / `<leader>TO` | Show a test's output / toggle the output panel |
+| `<leader>Ts` | Toggle the test tree |
+| `]T` / `[T` | Next / previous failed test |
+
+Failures appear as diagnostics on the failing line (so also in Trouble, `<leader>xx`) and in the quickfix list. Each language bundle brings its adapter: Go (neotest-golang), Python (neotest-python, pytest), Rust (rustaceanvim) and JS/TS (Vitest and Jest; the project's `package.json` decides which one runs).
 
 ### Debugging
 

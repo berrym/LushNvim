@@ -1,6 +1,6 @@
 -- :LushFeatures — picker for toggling enable_plugins flags with persistence.
 --
--- Flags are grouped by category (Editor / LSP / UI / Languages / snacks / DAP /
+-- Flags are grouped by category (Editor / LSP / UI / Languages / snacks / DAP / Tests /
 -- AI) for navigation as the flag count grows.
 --
 -- Selection modes:
@@ -33,6 +33,11 @@ local descriptions = {
   dap_go = "Go DAP integration (nvim-dap-go)",
   dap_js = "JS/TS DAP integration (js-debug)",
   dap_python = "Python DAP integration (debugpy)",
+  neotest = "Test runner for every language (<leader>T)",
+  neotest_go = "Go test adapter (neotest-golang)",
+  neotest_js = "JS/TS test adapters (Vitest and Jest)",
+  neotest_python = "Python test adapter (pytest)",
+  neotest_rust = "Rust test adapter (rustaceanvim)",
   diffview = "Side-by-side diff view (:DiffviewOpen)",
   flash = "Jump motions (s/S) with treesitter labels",
   gitsigns = "Hunk signs in the gutter",
@@ -101,6 +106,7 @@ local categories = {
   LSP = { "cmp", "copilot", "lsp", "null_ls" },
   UI = { "aerial", "lualine" },
   DAP = { "dap", "dap_python", "dap_go", "dap_js", "persistent_breakpoints" },
+  Tests = { "neotest", "neotest_go", "neotest_js", "neotest_python", "neotest_rust" },
   AI = { "claudecode", "claudecode_terminal" },
   Languages = {
     "rustaceanvim",
@@ -127,7 +133,8 @@ local function category_of(name)
 end
 
 -- Category sort order in the picker.
-local category_order = { "Editor", "LSP", "UI", "snacks", "Languages", "DAP", "AI", "Other" }
+local category_order =
+  { "Editor", "LSP", "UI", "snacks", "Languages", "DAP", "Tests", "AI", "Other" }
 
 -- Rewrite (or insert) a single flag line in user/config.lua inside the
 -- specified table ("enable_plugins" or "autocommands").
@@ -185,7 +192,8 @@ local function build_entries()
   end
 
   -- Flatten in category_order; alpha-sort within each.
-  local order = { "Editor", "LSP", "UI", "snacks", "Languages", "DAP", "AI", "Behavior", "Other" }
+  local order =
+    { "Editor", "LSP", "UI", "snacks", "Languages", "DAP", "Tests", "AI", "Behavior", "Other" }
   local entries = {}
   for _, cat in ipairs(order) do
     local list = by_cat[cat]

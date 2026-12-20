@@ -252,6 +252,9 @@ M.enable_plugins = {
   dap_python = true,
   dap_go = true,
   persistent_breakpoints = true,
+  -- Tests: neotest on <leader>T. The neotest_<lang> adapter flags are set
+  -- by the language bundles.
+  neotest = true,
   diffview = true,
   flash = true,
   gitsigns = true,

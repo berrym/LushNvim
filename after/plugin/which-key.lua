@@ -20,6 +20,7 @@ if utils.enabled(group, "whichkey") then
     { "<leader>g", group = "Git", icon = "" },
     { "<leader>G", group = "Go", icon = "" },
     { "<leader>C", group = "C/C++", icon = "" },
+    { "<leader>T", group = "Test", icon = "󰙨" },
     { "<leader>n", group = "Explorer", icon = "󰙅" },
     { "<leader>q", group = "Quit", icon = "󰗼" },
     { "<leader>s", group = "Session", icon = "󱂬" },

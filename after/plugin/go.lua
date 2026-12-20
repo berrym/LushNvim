@@ -227,29 +227,16 @@ if utils.enabled(group, "dap") and utils.enabled(group, "dap_go") then
     end
   end)
 
-  -- require("dap") first: it loads nvim-dap, which runs the setup above.
-  local function dap_go()
-    require("dap")
-    return require("dap-go")
-  end
-
   vim.api.nvim_create_autocmd("FileType", {
     group = aug,
     pattern = { "go", "gomod" },
     callback = function(args)
       local opts = { buffer = args.buf, silent = true }
 
+      -- Tests are run and debugged with the <leader>T keys (neotest).
       map("n", "<leader>Gd", function()
         require("dap").continue()
       end, vim.tbl_extend("force", opts, { desc = "Debug file" }))
-
-      map("n", "<leader>GT", function()
-        dap_go().debug_test()
-      end, vim.tbl_extend("force", opts, { desc = "Debug test" }))
-
-      map("n", "<leader>GL", function()
-        dap_go().debug_last_test()
-      end, vim.tbl_extend("force", opts, { desc = "Debug last test" }))
     end,
   })
 end

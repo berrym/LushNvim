@@ -293,6 +293,19 @@ local function run()
       out("  ok    load nvim-dap")
     end
   end
+  if utils.enabled(group, "neotest") then
+    local count = 0
+    if
+      step("load neotest", function()
+        require("neotest")
+        assert(utils.plugin_loaded("neotest"), "neotest is not loaded after require")
+        count = #require("neotest.config").adapters
+        assert(count > 0, "after/plugin/neotest.lua set up no test adapter")
+      end)
+    then
+      out("  ok    load neotest (%d adapters)", count)
+    end
+  end
   if step(":LushReload", function()
     vim.cmd("LushReload")
   end) then

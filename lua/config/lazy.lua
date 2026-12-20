@@ -582,6 +582,26 @@ local plugins = {
       },
     },
   },
+  -- neotest: one way to run and debug tests in every language. Loaded by the
+  -- <leader>T keys (config/keybindings.lua); set up in after/plugin/neotest.lua.
+  -- A language bundle switches its adapter on with a neotest_<lang> flag.
+  {
+    "nvim-neotest/neotest",
+    cond = enabled(group, "neotest"),
+    lazy = true,
+    cmd = { "Neotest" },
+    dependencies = {
+      { "nvim-neotest/nvim-nio" },
+      { "nvim-lua/plenary.nvim" },
+      { "fredrikaverpil/neotest-golang", cond = group.neotest_go == true },
+      { "nvim-neotest/neotest-python", cond = group.neotest_python == true },
+      { "marilari88/neotest-vitest", cond = group.neotest_js == true },
+      { "nvim-neotest/neotest-jest", cond = group.neotest_js == true },
+    },
+    config = function()
+      vim.cmd.runtime("after/plugin/neotest.lua")
+    end,
+  },
   {
     "folke/trouble.nvim",
     cond = enabled(group, "trouble"),

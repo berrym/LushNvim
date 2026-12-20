@@ -403,6 +403,50 @@ map("n", "<leader>wL", "<C-w>L", { desc = "Move window far right" })
 -- ──────────────────────────────────────────────────────────────────────────────
 -- <leader>x: Diagnostics 󰒡
 -- ──────────────────────────────────────────────────────────────────────────────
+-- Tests (neotest; adapters in after/plugin/neotest.lua). The same keys in
+-- every language. require("neotest") loads the plugin on first use.
+if enabled(group, "neotest") then
+  local function neotest()
+    return require("neotest")
+  end
+  map("n", "<leader>Tn", function()
+    neotest().run.run()
+  end, { desc = "Run nearest test" })
+  map("n", "<leader>Tf", function()
+    neotest().run.run(vim.fn.expand("%"))
+  end, { desc = "Run tests in file" })
+  map("n", "<leader>Ta", function()
+    neotest().run.run(vim.uv.cwd())
+  end, { desc = "Run all tests (project)" })
+  map("n", "<leader>Tl", function()
+    neotest().run.run_last()
+  end, { desc = "Run last test again" })
+  map("n", "<leader>Td", function()
+    neotest().run.run({ strategy = "dap" })
+  end, { desc = "Debug nearest test" })
+  map("n", "<leader>Tx", function()
+    neotest().run.stop()
+  end, { desc = "Stop running tests" })
+  map("n", "<leader>Tw", function()
+    neotest().watch.toggle(vim.fn.expand("%"))
+  end, { desc = "Watch file (rerun on change)" })
+  map("n", "<leader>To", function()
+    neotest().output.open({ enter = true, auto_close = true })
+  end, { desc = "Show test output" })
+  map("n", "<leader>TO", function()
+    neotest().output_panel.toggle()
+  end, { desc = "Toggle output panel" })
+  map("n", "<leader>Ts", function()
+    neotest().summary.toggle()
+  end, { desc = "Toggle test tree" })
+  map("n", "]T", function()
+    neotest().jump.next({ status = "failed" })
+  end, { desc = "Next failed test" })
+  map("n", "[T", function()
+    neotest().jump.prev({ status = "failed" })
+  end, { desc = "Previous failed test" })
+end
+
 if enabled(group, "trouble") then
   map("n", "<leader>xx", "<cmd>Trouble diagnostics toggle<cr>", { desc = "All diagnostics" })
   map(

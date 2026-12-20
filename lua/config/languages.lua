@@ -90,7 +90,7 @@ M.bundles = {
         },
       },
     },
-    enable_plugins = { dap_python = true },
+    enable_plugins = { dap_python = true, neotest_python = true },
   },
   go = {
     -- gopls only: it formats (as gofmt does), organizes imports, lints
@@ -137,7 +137,7 @@ M.bundles = {
         },
       },
     },
-    enable_plugins = { dap_go = true },
+    enable_plugins = { dap_go = true, neotest_go = true },
   },
   rust = {
     mason_null_ls = {},
@@ -145,7 +145,7 @@ M.bundles = {
     treesitter = { "rust", "toml", "ron" },
     formatting_servers = { "rust" },
     lsp_configs = {},
-    enable_plugins = { rustaceanvim = true },
+    enable_plugins = { rustaceanvim = true, neotest_rust = true },
   },
   lua = {
     mason_null_ls = { "lua-language-server", "stylua" },
@@ -356,6 +356,7 @@ M.bundles = {
     },
     enable_plugins = {
       dap_js = true,
+      neotest_js = true,
       package_info = true,
       ts_error_translator = true,
       template_string = true,

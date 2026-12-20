@@ -87,14 +87,7 @@ if utils.enabled(group, "dap") and utils.enabled(group, "dap_python") then
         require("dap").continue()
       end, vim.tbl_extend("force", opts, { desc = "Debug file" }))
 
-      map("n", "<leader>pt", function()
-        dap_python().test_method()
-      end, vim.tbl_extend("force", opts, { desc = "Debug test method" }))
-
-      map("n", "<leader>pT", function()
-        dap_python().test_class()
-      end, vim.tbl_extend("force", opts, { desc = "Debug test class" }))
-
+      -- Tests are run and debugged with the <leader>T keys (neotest).
       map("v", "<leader>pd", function()
         dap_python().debug_selection()
       end, vim.tbl_extend("force", opts, { desc = "Debug selection" }))
