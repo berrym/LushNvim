@@ -93,7 +93,11 @@ M.check = function()
   if uc.enable_plugins and uc.enable_plugins.rustaceanvim then
     h.start("Rust")
     local from_rustup = vim.fn.executable("rustup") == 1
-      and vim.system({ "rustup", "which", "rust-analyzer" }):wait().code == 0
+      -- RUSTUP_AUTO_INSTALL=0: a query must not download a pinned toolchain
+      and vim
+          .system({ "rustup", "which", "rust-analyzer" }, { env = { RUSTUP_AUTO_INSTALL = "0" } })
+          :wait().code
+        == 0
     local from_mason = ok_reg and registry.is_installed("rust-analyzer")
     if from_rustup and from_mason then
       h.warn(

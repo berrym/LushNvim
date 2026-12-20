@@ -32,6 +32,9 @@ if utils.enabled(group, "rustaceanvim") then
 
     -- LSP configuration (passed to rust-analyzer)
     server = {
+      -- Checks the project's toolchain for rust-analyzer first and installs
+      -- it with rustup when a pinned toolchain lacks it (lua/lush/rustup.lua)
+      auto_attach = require("lush.rustup").auto_attach,
       on_attach = function(_, bufnr)
         -- Rust-specific keybindings
         local opts = { buffer = bufnr, silent = true }
