@@ -170,18 +170,10 @@ M.check = function()
 
   -- LushNvim infrastructure
   h.start("LushNvim Infrastructure")
-  -- Keymap registry
-  if type(_G.lush_tracked_keymaps) == "table" then
-    h.ok(string.format("Keymap registry: %d tracked bindings", #_G.lush_tracked_keymaps))
-  else
-    h.warn("Keymap registry not initialized — :LushReload won't clear stale binds")
-  end
-  -- Option registry
-  if type(_G.lush_tracked_opts) == "table" then
-    h.ok(string.format("Option registry: %d tracked options", vim.tbl_count(_G.lush_tracked_opts)))
-  else
-    h.warn("Option registry not initialized — :LushReload won't reset removed options")
-  end
+  -- Reload registries
+  local state = require("lush.state")
+  h.ok(string.format("Keymap registry: %d tracked bindings", #state.tracked_keymaps))
+  h.ok(string.format("Option registry: %d tracked options", vim.tbl_count(state.tracked_opts)))
   -- Lockfile tracked
   local lockfile = vim.fn.stdpath("config") .. "/lazy-lock.json"
   if vim.fn.filereadable(lockfile) == 1 then

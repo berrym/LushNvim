@@ -9,7 +9,7 @@ M.is_windows = vim.fn.has("win32") == 1
 -- LushNvim sets so :LushReload can reset them to defaults before re-applying.
 -- Without this, an option you remove from user.config or M.options would
 -- linger until restart (vim has no "diff from defaults" API).
-_G.lush_tracked_opts = _G.lush_tracked_opts or {}
+local state = require("lush.state")
 
 -- sets main options from options (table), recording each (scope, setting) pair
 -- in the registry so :LushReload can reset removed entries.
@@ -23,7 +23,7 @@ M.vim_opts = function(options)
       -- Only track scopes that are user-facing (skip wo/bo which are
       -- window/buffer-local and managed by their own lifecycle).
       if scope == "o" or scope == "opt" or scope == "go" or scope == "g" then
-        _G.lush_tracked_opts[scope .. ":" .. setting] = true
+        state.tracked_opts[scope .. ":" .. setting] = true
       end
     end
   end
@@ -32,7 +32,7 @@ end
 -- Reset every tracked option to its default. Called by :LushReload before
 -- re-sourcing so removed entries from user.config actually disappear.
 M.clear_tracked_opts = function()
-  for key in pairs(_G.lush_tracked_opts) do
+  for key in pairs(state.tracked_opts) do
     local scope, setting = key:match("^([^:]+):(.+)$")
     if scope == "g" then
       -- Variables: just unset
@@ -44,7 +44,7 @@ M.clear_tracked_opts = function()
       pcall(vim.cmd, "set " .. setting .. "&")
     end
   end
-  _G.lush_tracked_opts = {}
+  state.tracked_opts = {}
 end
 
 -- check if inside a working git repository
@@ -278,11 +278,9 @@ end
 
 -- ──────────────────────────────────────────────────────────────────────────────
 -- Keymap registry — so :LushReload can clear keymaps set by features that are
--- now disabled in user.config. The registry lives on _G so it survives
--- package.loaded clearing during reload.
+-- now disabled in user.config. The registry lives in lush.state, which the
+-- reload does not clear.
 -- ──────────────────────────────────────────────────────────────────────────────
-_G.lush_tracked_keymaps = _G.lush_tracked_keymaps or {}
-
 -- Drop-in replacement for vim.keymap.set that records every (mode, lhs) pair
 -- in the registry. Buffer-local mappings are skipped (they die with the buf).
 -- True once lazy.nvim has loaded the named plugin. after/plugin files use it
@@ -317,7 +315,7 @@ M.map = function(mode, lhs, rhs, opts)
   if not opts.buffer then
     local modes = type(mode) == "table" and mode or { mode }
     for _, m in ipairs(modes) do
-      table.insert(_G.lush_tracked_keymaps, { mode = m, lhs = lhs })
+      table.insert(state.tracked_keymaps, { mode = m, lhs = lhs })
     end
   end
   vim.keymap.set(mode, lhs, rhs, opts)
@@ -328,17 +326,17 @@ end
 M.track_keymap = function(mode, lhs)
   local modes = type(mode) == "table" and mode or { mode }
   for _, m in ipairs(modes) do
-    table.insert(_G.lush_tracked_keymaps, { mode = m, lhs = lhs })
+    table.insert(state.tracked_keymaps, { mode = m, lhs = lhs })
   end
 end
 
 -- Remove every tracked keymap from vim and reset the registry. Called by
 -- :LushReload before re-sourcing so disabled features don't leave stale binds.
 M.clear_tracked_keymaps = function()
-  for _, km in ipairs(_G.lush_tracked_keymaps) do
+  for _, km in ipairs(state.tracked_keymaps) do
     pcall(vim.keymap.del, km.mode, km.lhs)
   end
-  _G.lush_tracked_keymaps = {}
+  state.tracked_keymaps = {}
 end
 
 -- get user config value (reduces boilerplate in plugin files)
@@ -355,16 +353,19 @@ M.get_plugin_group = function()
   return M.get_user_config("enable_plugins")
 end
 
+-- Notifications go through vim.notify, so whatever owns it (noice,
+-- nvim-notify, the built-in) shows them, and error-level ones reach the
+-- error log like any other.
 M.notify_info = function(body, header)
-  message.notify(body, "info", { title = header })
+  vim.notify(body, vim.log.levels.INFO, { title = header })
 end
 
 M.notify_warn = function(body, header)
-  message.notify(body, "warn", { title = header })
+  vim.notify(body, vim.log.levels.WARN, { title = header })
 end
 
 M.notify_error = function(body, header)
-  message.notify(body, "error", { title = header })
+  vim.notify(body, vim.log.levels.ERROR, { title = header })
 end
 
 M.colors = function(scheme)

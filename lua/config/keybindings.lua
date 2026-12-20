@@ -99,19 +99,11 @@ if enabled(group, "claudecode") and enabled(group, "claudecode_terminal") then
   map("n", "<leader>af", "<CMD>ClaudeCodeFocus<CR>", { desc = "Focus Claude Code" })
   map("n", "<leader>ar", "<CMD>ClaudeCode --resume<CR>", { desc = "Resume conversation" })
   map("n", "<leader>aR", "<CMD>ClaudeCode --continue<CR>", { desc = "Continue conversation" })
-  -- +Position subgroup (uses snacks_win_opts for top/bottom support)
-  map("n", "<leader>awl", function()
-    _G.claudecode_set_position("left")
-  end, { desc = "Window left" })
-  map("n", "<leader>awr", function()
-    _G.claudecode_set_position("right")
-  end, { desc = "Window right" })
-  map("n", "<leader>awt", function()
-    _G.claudecode_set_position("top")
-  end, { desc = "Window top" })
-  map("n", "<leader>awb", function()
-    _G.claudecode_set_position("bottom")
-  end, { desc = "Window bottom" })
+  -- +Position subgroup; the commands are defined in after/plugin/claudecode.lua
+  map("n", "<leader>awl", "<CMD>ClaudeCodeLeft<CR>", { desc = "Window left" })
+  map("n", "<leader>awr", "<CMD>ClaudeCodeRight<CR>", { desc = "Window right" })
+  map("n", "<leader>awt", "<CMD>ClaudeCodeTop<CR>", { desc = "Window top" })
+  map("n", "<leader>awb", "<CMD>ClaudeCodeBottom<CR>", { desc = "Window bottom" })
 end
 
 -- ──────────────────────────────────────────────────────────────────────────────

@@ -40,12 +40,11 @@ if utils.enabled(group, "claudecode") then
     for _, pos in ipairs({ "Left", "Right", "Top", "Bottom" }) do
       pcall(vim.api.nvim_del_user_command, "ClaudeCode" .. pos)
     end
-    _G.claudecode_set_position = nil
     return
   end
 
   -- Current position (can be changed at runtime)
-  _G.claudecode_position = _G.claudecode_position or "right"
+  local lush_state = require("lush.state")
 
   -- Position configs for snacks_win_opts (bypasses plugin validation for top/bottom)
   local position_configs = {
@@ -71,7 +70,7 @@ if utils.enabled(group, "claudecode") then
   end
 
   -- Initial setup (only called once — avoids server restart)
-  local initial_terminal = terminal_config_for(_G.claudecode_position)
+  local initial_terminal = terminal_config_for(lush_state.claude_position)
   require("claudecode").setup(vim.tbl_deep_extend("force", default_config, {
     terminal = initial_terminal,
   }))
@@ -266,8 +265,8 @@ if utils.enabled(group, "claudecode") then
 
   -- Resize a window for the current position
   local function resize_for_position(win)
-    local pos_config = position_configs[_G.claudecode_position]
-    if _G.claudecode_position == "left" or _G.claudecode_position == "right" then
+    local pos_config = position_configs[lush_state.claude_position]
+    if lush_state.claude_position == "left" or lush_state.claude_position == "right" then
       local width = math.floor(vim.o.columns * (pos_config.width > 0 and pos_config.width or 0.40))
       vim.api.nvim_win_set_width(win, width)
     else
@@ -284,7 +283,7 @@ if utils.enabled(group, "claudecode") then
     if not (managed_buf and vim.api.nvim_buf_is_valid(managed_buf)) then
       return
     end
-    local pos = _G.claudecode_position
+    local pos = lush_state.claude_position
     if pos == "top" or pos == "bottom" then
       local target = find_editor_win()
       if target then
@@ -327,7 +326,7 @@ if utils.enabled(group, "claudecode") then
     if not pos_config then
       return
     end
-    _G.claudecode_position = position
+    lush_state.claude_position = position
 
     -- Update terminal defaults for future terminals
     local term = require("claudecode.terminal")
@@ -439,11 +438,8 @@ if utils.enabled(group, "claudecode") then
     end, { desc = "Open Claude Code on " .. pos })
   end
 
-  -- Expose for keybindings
-  _G.claudecode_set_position = switch_position
-
   -- New-tab diff: claudecode always opens its terminal as a left/right split in
-  -- the new tab. Reposition it to match _G.claudecode_position (so top/bottom
+  -- the new tab. Reposition it to match lush_state.claude_position (so top/bottom
   -- preferences are honored) and resize it. Triggered by TabNew + a deferred
   -- check for a Claude diff buffer in the new tab.
   vim.api.nvim_create_autocmd("TabNew", {
@@ -480,7 +476,7 @@ if utils.enabled(group, "claudecode") then
         -- Reuse same split commands and width math as the original-tab logic
         local term_buf = vim.api.nvim_win_get_buf(term_win)
         vim.api.nvim_win_close(term_win, false)
-        vim.cmd(split_for[_G.claudecode_position])
+        vim.cmd(split_for[lush_state.claude_position])
         vim.api.nvim_win_set_buf(0, term_buf)
         resize_for_position(0)
         -- Return focus to the diff so the user can review immediately

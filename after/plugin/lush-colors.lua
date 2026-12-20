@@ -149,7 +149,7 @@ if utils.enabled(group, "telescope") then
   end
 
   -- The picker
-  _G.lush_colors_pick = function()
+  local function pick()
     local actions = require("telescope.actions")
     local action_state = require("telescope.actions.state")
     local pickers = require("telescope.pickers")
@@ -238,6 +238,6 @@ if utils.enabled(group, "telescope") then
 
   -- User command
   vim.api.nvim_create_user_command("LushColors", function()
-    lush_colors_pick()
+    pick()
   end, { desc = "Pick colorscheme with live preview and persistence" })
 end

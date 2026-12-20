@@ -58,11 +58,12 @@ create_user_command("LushReload", function(opts)
 
   -- 1. Clear every LushNvim module so `require` re-executes them.
   --    Covers config.*, user.* (plugin-configs, usercommands, etc.) and
-  --    the lush.* subtree (statuslines, health).
+  --    the lush.* subtree (statuslines, health), except lush.state, which
+  --    holds what must survive the reload.
   local prefixes = { "^config%.", "^user%.", "^lush%." }
   for name, _ in pairs(package.loaded) do
     for _, pat in ipairs(prefixes) do
-      if name:match(pat) then
+      if name ~= "lush.state" and name:match(pat) then
         package.loaded[name] = nil
         cleared = cleared + 1
         break
@@ -346,18 +347,8 @@ create_user_command("LushStatus", function()
   end
 
   section("Reload registries")
-  add(
-    string.format(
-      "  Tracked keymaps: %d",
-      type(_G.lush_tracked_keymaps) == "table" and #_G.lush_tracked_keymaps or 0
-    )
-  )
-  add(
-    string.format(
-      "  Tracked options: %d",
-      type(_G.lush_tracked_opts) == "table" and vim.tbl_count(_G.lush_tracked_opts) or 0
-    )
-  )
+  add(string.format("  Tracked keymaps: %d", #require("lush.state").tracked_keymaps))
+  add(string.format("  Tracked options: %d", vim.tbl_count(require("lush.state").tracked_opts)))
 
   section("snacks.nvim")
   local ok_snacks, snacks = pcall(require, "snacks")

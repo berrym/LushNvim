@@ -75,7 +75,9 @@ function M.keys()
       icon = icons.open_project,
       key = "p",
       desc = "Open project",
-      action = ":lua telescope_open_project()",
+      action = function()
+        require("lush.projects").open()
+      end,
     })
   end
 

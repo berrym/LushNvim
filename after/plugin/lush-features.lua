@@ -211,7 +211,7 @@ local function build_entries()
   return entries
 end
 
-_G.lush_features_pick = function()
+local function pick()
   local actions = require("telescope.actions")
   local action_state = require("telescope.actions.state")
   local pickers = require("telescope.pickers")
@@ -313,5 +313,5 @@ _G.lush_features_pick = function()
 end
 
 vim.api.nvim_create_user_command("LushFeatures", function()
-  lush_features_pick()
+  pick()
 end, { desc = "Toggle enable_plugins flags with persistence and reload" })

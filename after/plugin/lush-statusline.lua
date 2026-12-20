@@ -39,7 +39,7 @@ if utils.enabled(group, "telescope") and utils.enabled(group, "lualine") then
     return false
   end
 
-  _G.lush_statusline_pick = function()
+  local function pick()
     local actions = require("telescope.actions")
     local action_state = require("telescope.actions.state")
     local pickers = require("telescope.pickers")
@@ -109,6 +109,6 @@ if utils.enabled(group, "telescope") and utils.enabled(group, "lualine") then
   end
 
   vim.api.nvim_create_user_command("LushStatusline", function()
-    lush_statusline_pick()
+    pick()
   end, { desc = "Pick lualine style with live preview and persistence" })
 end
