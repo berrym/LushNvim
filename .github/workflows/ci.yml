@@ -44,6 +44,13 @@ jobs:
           neovim: true
           version: ${{ matrix.nvim }}
 
+      # Mason builds gopls, gomodifytags and delve with Go, which the macOS
+      # runners do not ship.
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          cache: false
+
       # nvim-treesitter builds parsers with the tree-sitter CLI; rustaceanvim
       # uses rustup's rust-analyzer.
       - name: Install tools the config expects
