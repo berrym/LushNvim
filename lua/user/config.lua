@@ -234,6 +234,7 @@ M.autocommands = {
   -- and format when leaving Insert mode. <leader>GF toggles per buffer.
   go_format_on_save = true,
   go_format_on_insert_leave = true,
+  go_inlay_hints = true, -- show gopls inlay hints without pressing <leader>uh
 }
 
 -- set to false to disable plugins

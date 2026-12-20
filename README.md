@@ -168,7 +168,7 @@ LushNvim uses a mnemonic keybinding system with which-key integration. Press `<l
 | `<leader>p` | Python | Organize imports, fix all, format |
 | `<leader>r` | Rust | Hover actions, runnables, expand macro |
 
-Go buffers format themselves: imports are organized and the file is formatted (standard gofmt output, through gopls) before every write, and the file is formatted again whenever you leave Insert mode. `<leader>GF` turns both off for the current buffer; `go_format_on_save` and `go_format_on_insert_leave` in `M.autocommands` turn them off for good.
+Go buffers format themselves: imports are organized and the file is formatted (standard gofmt output, through gopls) before every write, and the file is formatted again whenever you leave Insert mode. `<leader>GF` turns both off for the current buffer; `go_format_on_save` and `go_format_on_insert_leave` in `M.autocommands` turn them off for good. Inlay hints (parameter names, inferred types, constant values) are on in Go buffers from the start; `<leader>uh` toggles them and `go_inlay_hints = false` leaves them off.
 
 ### Direct Navigation
 

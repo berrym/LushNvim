@@ -10,6 +10,9 @@
 -- typing" is the closest there is. Imports are left alone until the save: an
 -- import added a moment before its first use would otherwise be removed.
 -- <leader>GF switches both off and on for the current buffer.
+--
+-- Inlay hints (parameter names, inferred types, constant values) are shown
+-- as soon as gopls attaches; go_inlay_hints = false leaves them to <leader>uh.
 local utils = require("config.utils")
 local map = utils.map
 local group = utils.get_plugin_group()
@@ -158,6 +161,11 @@ if utils.enabled(group, "lsp") then
       if client and client.name == "gopls" then
         -- Code lenses (run test, tidy, upgrade dependency) stay current.
         vim.lsp.codelens.enable(true, { bufnr = args.buf })
+        -- Inline types and parameter names, shown from the start.
+        -- <leader>uh toggles them.
+        if utils.enabled(auto, "go_inlay_hints") then
+          vim.lsp.inlay_hint.enable(true, { bufnr = args.buf })
+        end
       end
     end,
   })
