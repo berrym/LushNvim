@@ -96,8 +96,9 @@ M.bundles = {
     -- gopls only: it formats (as gofmt does), organizes imports, lints
     -- (staticcheck) and edits struct tags, so no gofumpt, goimports, revive
     -- or gomodifytags package. Settings that gopls already defaults to are
-    -- left out; `gopls api-json` lists them all.
-    mason_null_ls = { "gopls" },
+    -- left out; `gopls api-json` lists them all. golangci-lint runs only in
+    -- projects that have a .golangci.* file (after/plugin/go.lua).
+    mason_null_ls = { "gopls", "golangci-lint" },
     mason_dap = { "delve" },
     treesitter = { "go", "gomod", "gosum", "gowork", "gotmpl" },
     formatting_servers = { "go" },

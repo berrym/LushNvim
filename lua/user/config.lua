@@ -235,6 +235,7 @@ M.autocommands = {
   go_format_on_save = true,
   go_format_on_insert_leave = true,
   go_inlay_hints = true, -- show gopls inlay hints without pressing <leader>uh
+  go_golangci_lint = true, -- lint with golangci-lint in projects that have a .golangci.* file
 }
 
 -- set to false to disable plugins

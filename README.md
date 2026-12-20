@@ -171,6 +171,8 @@ LushNvim uses a mnemonic keybinding system with which-key integration. Press `<l
 
 Go buffers format themselves: imports are organized and the file is formatted (standard gofmt output, through gopls) before every write, and the file is formatted again whenever you leave Insert mode. `<leader>GF` turns both off for the current buffer; `go_format_on_save` and `go_format_on_insert_leave` in `M.autocommands` turn them off for good. Inlay hints (parameter names, inferred types, constant values) are on in Go buffers from the start; `<leader>uh` toggles them and `go_inlay_hints = false` leaves them off.
 
+In a Go project that has a `.golangci.yml` (or `.yaml`, `.toml`, `.json`), [golangci-lint](https://golangci-lint.run/) runs on every save and adds its findings as diagnostics; findings gopls already shows are not repeated. Projects without that file are not linted by it. A `golangci-lint` on your `PATH` is preferred over Mason's, and a config file it cannot load is reported once. `go_golangci_lint = false` turns it off.
+
 ### Direct Navigation
 
 | Key | Action |

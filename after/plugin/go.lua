@@ -211,6 +211,100 @@ end
 -- ════════════════════════════════════════════════════════════════════════════
 -- Go Debug Configuration (nvim-dap-go)
 -- ════════════════════════════════════════════════════════════════════════════
+-- golangci-lint, only in projects that are set up for it: a .golangci.*
+-- file at or above the buffer's directory. It reads files from disk, so its
+-- diagnostics refresh on save; gopls covers everything while typing.
+-- go_golangci_lint = false in M.autocommands turns it off.
+local golangci_configs = { ".golangci.yml", ".golangci.yaml", ".golangci.toml", ".golangci.json" }
+
+-- A golangci-lint the user installed themselves (matched to their projects)
+-- wins over Mason's, which is always the latest release.
+local function golangci_command()
+  local mason_bin = vim.fs.joinpath(vim.fn.stdpath("data"), "mason", "bin")
+  for _, dir in ipairs(vim.split(vim.env.PATH or "", ":", { plain = true })) do
+    local exe = vim.fs.joinpath(dir, "golangci-lint")
+    if dir ~= "" and vim.fs.normalize(dir) ~= mason_bin and vim.fn.executable(exe) == 1 then
+      return exe
+    end
+  end
+  return "golangci-lint"
+end
+
+-- Root of the golangci-lint project a buffer belongs to, or nil. A config
+-- file the installed golangci-lint cannot load (a version 1 file with a
+-- version 2 binary, say) would fail silently on every save, so it is checked
+-- once per project and reported.
+local golangci_roots = {}
+local function golangci_root(buf, command)
+  local root = vim.fs.root(buf, golangci_configs)
+  if not root then
+    return nil
+  end
+  if golangci_roots[root] == nil then
+    local ok, res = pcall(function()
+      return vim.system({ command, "config", "path" }, { cwd = root, text = true }):wait(5000)
+    end)
+    golangci_roots[root] = ok and res.code == 0
+    if ok and res.code ~= 0 then
+      local reason = (res.stderr or ""):match("Error: ([^\n]+)") or "exit code " .. res.code
+      utils.notify_warn(
+        ("golangci-lint is off in %s: %s\n(%s)"):format(
+          vim.fn.fnamemodify(root, ":~"),
+          reason,
+          command
+        ),
+        "Go"
+      )
+    end
+  end
+  return golangci_roots[root] and root or nil
+end
+
+-- gopls already reports staticcheck and vet findings while typing. Drop a
+-- golangci-lint finding when another source has the same message on that
+-- line. Done whenever diagnostics change, as the two arrive in either order.
+local function golangci_drop_duplicates(buf)
+  local mine, others = {}, {}
+  for _, d in ipairs(vim.diagnostic.get(buf)) do
+    if (d.source or ""):find("^golangci%-lint") then
+      mine[d.namespace] = mine[d.namespace] or {}
+      table.insert(mine[d.namespace], d)
+    else
+      others[d.lnum .. "\0" .. d.message] = true
+    end
+  end
+  for ns, list in pairs(mine) do
+    local kept = vim.tbl_filter(function(d)
+      return not others[d.lnum .. "\0" .. d.message:gsub("^[%w_%-]+: ", "")]
+    end, list)
+    if #kept < #list then
+      vim.diagnostic.set(ns, buf, kept)
+    end
+  end
+end
+
+if utils.enabled(group, "lsp") and utils.enabled(auto, "go_golangci_lint") then
+  local ok, null_ls = pcall(require, "null-ls")
+  if ok and not null_ls.is_registered("golangci_lint") then
+    local cache = require("null-ls.helpers").cache
+    local command = golangci_command()
+    null_ls.register(null_ls.builtins.diagnostics.golangci_lint.with({
+      command = command,
+      runtime_condition = cache.by_bufnr(function(params)
+        return golangci_root(params.bufnr, command) ~= nil
+      end),
+    }))
+  end
+  vim.api.nvim_create_autocmd("DiagnosticChanged", {
+    group = aug,
+    callback = function(args)
+      if vim.bo[args.buf].filetype == "go" then
+        golangci_drop_duplicates(args.buf)
+      end
+    end,
+  })
+end
+
 if utils.enabled(group, "dap") and utils.enabled(group, "dap_go") then
   -- nvim-dap is lazy-loaded, so the adapter is registered when it is set up,
   -- not at startup.
