@@ -113,6 +113,20 @@ M.check = function()
     end
   end
 
+  -- Temporary compatibility code and whether it can be deleted yet
+  h.start("Shims")
+  for _, shim in ipairs(require("lush.shims").shims) do
+    local needed, why = shim.needed()
+    if needed then
+      h.ok(("%s: still needed (%s)"):format(shim.id, why or shim.summary))
+    else
+      h.warn(
+        ("%s: not needed here. Remove it when %s"):format(shim.id, shim.remove_when),
+        ("Delete its entry in lua/lush/shims.lua and the apply call in %s"):format(shim.where)
+      )
+    end
+  end
+
   -- Treesitter parsers
   h.start("Treesitter Parsers")
   if uc.treesitter_ensure_installed then

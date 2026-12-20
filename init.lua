@@ -3,11 +3,8 @@
 vim.g.mapleader = " "
 vim.g.maplocalleader = "\\"
 
--- Compatibility shim for plugins using deprecated vim.lsp.buf_get_clients()
--- This silently redirects to the modern API, fixing warnings from older plugins
-vim.lsp.buf_get_clients = function(bufnr)
-  return vim.lsp.get_clients({ buffer = bufnr or 0 })
-end
+-- Temporary compatibility code lives in lua/lush/shims.lua
+require("lush.shims").apply("buf_get_clients")
 
 require("config.lazy")
 
@@ -21,7 +18,7 @@ for _, source in ipairs({
 }) do
   local status_ok, fault = pcall(require, source)
   if not status_ok then
-    vim.api.nvim_err_writeln("Failed to load " .. source .. "\n\n" .. fault)
+    vim.api.nvim_echo({ { "Failed to load " .. source .. "\n\n" .. fault } }, true, { err = true })
   end
 end
 
