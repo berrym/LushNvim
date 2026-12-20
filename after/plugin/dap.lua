@@ -67,9 +67,12 @@ local function setup_dap()
     local user_config = utils.get_user_config()
     local sources = user_config.mason_ensure_installed and user_config.mason_ensure_installed.dap
       or {}
+    -- No install requests while Mason is mid-install (see utils.mason_busy);
+    -- the adapters are picked up on the next start or reload.
+    local busy = utils.mason_busy()
     mason_dap.setup({
-      ensure_installed = sources,
-      automatic_installation = true,
+      ensure_installed = busy and {} or sources,
+      automatic_installation = not busy,
       handlers = {
         -- Default: auto-configure all installed adapters
         function(config)

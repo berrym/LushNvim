@@ -13,4 +13,7 @@ return {
   tracked_keymaps = {},
   -- Where the embedded Claude terminal sits: "left", "right", "top", "bottom".
   claude_position = "right",
+  -- Mason packages being installed right now (name -> true), kept current by
+  -- utils.mason_busy. nil until the first call has hooked Mason's events.
+  mason_installing = nil,
 }

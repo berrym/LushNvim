@@ -310,6 +310,51 @@ M.on_dap_setup = function(key, fn)
   })
 end
 
+-- True while Mason is installing a package.
+--
+-- Mason refuses to install a package that is already installing, and the
+-- mason-null-ls and mason-nvim-dap setups ask for every missing package
+-- without checking. Running either again mid-install (:LushReload while a
+-- new machine is still installing, or while a failed install is retried)
+-- throws "Package is already installing". Callers use this to hold back
+-- their install requests.
+M.mason_busy = function()
+  if state.mason_installing == nil then
+    local ok, registry = pcall(require, "mason-registry")
+    if not ok then
+      return false
+    end
+    state.mason_installing = {}
+    registry:on("package:install:handle", function(handle)
+      local name = handle.package.name
+      state.mason_installing[name] = true
+      handle:once("closed", function()
+        state.mason_installing[name] = nil
+      end)
+    end)
+  end
+  return next(state.mason_installing) ~= nil
+end
+
+-- Run fn now, or as soon as Mason has no install in progress.
+M.when_mason_idle = function(fn)
+  if not M.mason_busy() then
+    return fn()
+  end
+  local timer = assert(vim.uv.new_timer())
+  timer:start(
+    1000,
+    1000,
+    vim.schedule_wrap(function()
+      if not M.mason_busy() and not timer:is_closing() then
+        timer:stop()
+        timer:close()
+        fn()
+      end
+    end)
+  )
+end
+
 M.map = function(mode, lhs, rhs, opts)
   opts = opts or {}
   if not opts.buffer then

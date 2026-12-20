@@ -20,8 +20,11 @@ if utils.enabled(group, "lsp") then
     return registry.get_all_package_names()
   end)
   if ok and not (ok_names and #names > 0) then
+    utils.mason_busy() -- start tracking installs before the first one
     registry.refresh(vim.schedule_wrap(setup))
   else
-    setup()
+    -- On :LushReload an install may still be running; asking for the same
+    -- package again would throw.
+    utils.when_mason_idle(setup)
   end
 end
