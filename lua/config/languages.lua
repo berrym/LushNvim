@@ -93,7 +93,11 @@ M.bundles = {
     enable_plugins = { dap_python = true },
   },
   go = {
-    mason_null_ls = { "gopls", "gomodifytags" },
+    -- gopls only: it formats (as gofmt does), organizes imports, lints
+    -- (staticcheck) and edits struct tags, so no gofumpt, goimports, revive
+    -- or gomodifytags package. Settings that gopls already defaults to are
+    -- left out; `gopls api-json` lists them all.
+    mason_null_ls = { "gopls" },
     mason_dap = { "delve" },
     treesitter = { "go", "gomod", "gosum", "gowork", "gotmpl" },
     formatting_servers = { "go" },
@@ -103,25 +107,19 @@ M.bundles = {
         filetypes = { "go", "gomod", "gowork", "gotmpl" },
         settings = {
           gopls = {
-            gofumpt = true,
+            -- Standard gofmt output; true gives the stricter gofumpt. A
+            -- gopls entry in M.lsp_configs replaces this whole table, so
+            -- copy it there to change a setting.
+            gofumpt = false,
             staticcheck = true,
+            -- Known vulnerabilities in imported packages, as diagnostics
+            vulncheck = "Imports",
             analyses = {
-              nilness = true,
-              unusedparams = true,
-              unusedwrite = true,
-              useany = true,
               shadow = true,
             },
-            completeUnimported = true,
             usePlaceholders = true,
             codelenses = {
-              generate = true,
-              gc_details = true,
-              run_govulncheck = true,
               test = true,
-              tidy = true,
-              upgrade_dependency = true,
-              vendor = true,
             },
             hints = {
               assignVariableTypes = true,
@@ -129,12 +127,12 @@ M.bundles = {
               compositeLiteralTypes = true,
               constantValues = true,
               functionTypeParameters = true,
+              ignoredError = true,
               parameterNames = true,
               rangeVariableTypes = true,
             },
-            semanticTokens = true,
+            templateExtensions = { "gotmpl", "tmpl" },
             diagnosticsDelay = "500ms",
-            diagnosticsTrigger = "Edit",
           },
         },
       },

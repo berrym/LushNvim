@@ -74,7 +74,7 @@ M.setup_sources = function(b)
     -- b.formatting.stylua,
     -- b.formatting.cbfmt,
     -- b.formatting.shfmt,
-    -- b.formatting.gofumpt, -- gopls handles this natively
+    -- b.formatting.gofumpt, -- gopls formats (set gofumpt = true in its settings for gofumpt)
     -- b.formatting.goimports_reviser, -- gopls handles imports better
     -- b.formatting.black, -- Replaced by ruff LSP
     -- b.formatting.prettierd.with({
@@ -94,7 +94,6 @@ M.setup_sources = function(b)
     -- b.diagnostics.cmake_lint,
     -- b.code_actions.gitrebase,
     -- b.code_actions.gitsigns,
-    -- b.code_actions.gomodifytags,
     -- b.code_actions.refactoring,
     -- b.hover.dictionary,
   }
@@ -113,8 +112,7 @@ M.mason_ensure_installed = {
     --   "codelldb",
     --   "css-lsp",
     --   "gopls",
-    --   "gomodifytags",
-    --   "gofumpt", -- gopls handles formatting with gofumpt enabled
+    --   "gofumpt", -- not needed: gopls has gofumpt built in (off by default)
     --   "goimports-reviser", -- gopls handles imports natively (faster)
     --   "html-lsp",
     --   "json-lsp",
@@ -233,6 +231,10 @@ M.autocommands = {
   session_saved_notification = true,
   treesitter_folds = true,
   whitespace_cleanup = true,
+  -- Go (after/plugin/go.lua): organize imports and format before a write,
+  -- and format when leaving Insert mode. <leader>GF toggles per buffer.
+  go_format_on_save = true,
+  go_format_on_insert_leave = true,
 }
 
 -- set to false to disable plugins
@@ -397,19 +399,17 @@ M.lsp_configs = {
   --     },
   --   },
   -- },
-  -- Go: gopls with gofumpt, staticcheck, codelenses, and inlay hints
+  -- Go: the "go" bundle configures gopls (gofmt, staticcheck, vulncheck,
+  -- code lenses, inlay hints). An entry here replaces the bundle's whole
+  -- gopls table, so start from the one in lua/config/languages.lua:
   -- gopls = {
   --   cmd = { "gopls" },
   --   filetypes = { "go", "gomod", "gowork", "gotmpl" },
   --   settings = {
   --     gopls = {
-  --       gofumpt = true,
+  --       gofumpt = true, -- stricter formatting than gofmt
   --       staticcheck = true,
-  --       analyses = { nilness = true, unusedparams = true, unusedwrite = true },
-  --       codelenses = { generate = true, gc_details = true, test = true, tidy = true },
-  --       hints = { parameterNames = true, assignVariableTypes = true },
-  --       completeUnimported = true,
-  --       usePlaceholders = true,
+  --       ["local"] = "example.com/yourmodule", -- group these imports last
   --     },
   --   },
   -- },

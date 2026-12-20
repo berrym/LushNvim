@@ -164,9 +164,11 @@ LushNvim uses a mnemonic keybinding system with which-key integration. Press `<l
 | Prefix | Language | Examples |
 |--------|----------|----------|
 | `<leader>C` | C/C++ | Switch header/source, compile, debug |
-| `<leader>G` | Go | Organize imports, struct tags, codelens |
+| `<leader>G` | Go | Organize imports, struct tags, implement interface, `go mod tidy`, toggle autoformat |
 | `<leader>p` | Python | Organize imports, fix all, format |
 | `<leader>r` | Rust | Hover actions, runnables, expand macro |
+
+Go buffers format themselves: imports are organized and the file is formatted (standard gofmt output, through gopls) before every write, and the file is formatted again whenever you leave Insert mode. `<leader>GF` turns both off for the current buffer; `go_format_on_save` and `go_format_on_insert_leave` in `M.autocommands` turn them off for good.
 
 ### Direct Navigation
 

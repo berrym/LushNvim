@@ -67,7 +67,7 @@ M.setup_sources = function(b)
     b.formatting.stylua,
     b.formatting.cbfmt,
     b.formatting.shfmt,
-    -- b.formatting.gofumpt, -- gopls handles this natively
+    -- b.formatting.gofumpt, -- gopls formats (set gofumpt = true in its settings for gofumpt)
     -- b.formatting.goimports_reviser, -- gopls handles imports better
     -- b.formatting.black, -- Replaced by ruff LSP
     b.formatting.prettierd.with({
@@ -88,7 +88,6 @@ M.setup_sources = function(b)
     b.diagnostics.cmake_lint,
     b.code_actions.gitrebase,
     b.code_actions.gitsigns,
-    b.code_actions.gomodifytags,
     b.code_actions.refactoring,
     b.hover.dictionary,
   }
@@ -108,8 +107,7 @@ M.mason_ensure_installed = {
     -- NOTE: For rust-analyzer, use `rustup component add rust-analyzer` instead
     -- This keeps rust-analyzer version synced with your toolchain (recommended by rustaceanvim)
     "gopls",
-    "gomodifytags",
-    -- "gofumpt", -- gopls handles formatting with gofumpt enabled
+    -- "gofumpt", -- not needed: gopls has gofumpt built in (off by default)
     -- "goimports-reviser", -- gopls handles imports natively (faster)
     -- "revive", -- gopls staticcheck covers most linting
     "prettierd",
@@ -232,6 +230,10 @@ M.autocommands = {
   session_saved_notification = true,
   treesitter_folds = true,
   whitespace_cleanup = true,
+  -- Go (after/plugin/go.lua): organize imports and format before a write,
+  -- and format when leaving Insert mode. <leader>GF toggles per buffer.
+  go_format_on_save = true,
+  go_format_on_insert_leave = true,
 }
 
 -- set to false to disable plugins
@@ -437,53 +439,6 @@ M.lsp_configs = {
           -- Use the same style as black
           lineLength = 100,
         },
-      },
-    },
-  },
-  gopls = {
-    cmd = { "gopls" },
-    filetypes = { "go", "gomod", "gowork", "gotmpl" },
-    settings = {
-      gopls = {
-        -- Formatting
-        gofumpt = true, -- Use gofumpt for stricter formatting
-        -- Linting & Analysis
-        staticcheck = true,
-        analyses = {
-          nilness = true,
-          unusedparams = true,
-          unusedwrite = true,
-          useany = true,
-          shadow = true,
-        },
-        -- Completion
-        completeUnimported = true,
-        usePlaceholders = true,
-        -- Codelenses
-        codelenses = {
-          generate = true,
-          gc_details = true,
-          run_govulncheck = true,
-          test = true,
-          tidy = true,
-          upgrade_dependency = true,
-          vendor = true,
-        },
-        -- Hints (inlay hints)
-        hints = {
-          assignVariableTypes = true,
-          compositeLiteralFields = true,
-          compositeLiteralTypes = true,
-          constantValues = true,
-          functionTypeParameters = true,
-          parameterNames = true,
-          rangeVariableTypes = true,
-        },
-        -- Semantic tokens
-        semanticTokens = true,
-        -- Diagnostics
-        diagnosticsDelay = "500ms",
-        diagnosticsTrigger = "Edit",
       },
     },
   },
