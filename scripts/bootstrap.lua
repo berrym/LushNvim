@@ -11,13 +11,20 @@
 -- A Mason package or parser that fails to install is reported, not fatal.
 --
 -- LUSH_BOOTSTRAP_TIMEOUT: seconds to wait in total (default 1500).
+-- LUSH_BOOTSTRAP_OUT: file to write the progress lines to instead of stdout.
+-- scripts/install.sh uses it to show them without lazy.nvim's clone output.
 
 local timeout_ms = (tonumber(vim.env.LUSH_BOOTSTRAP_TIMEOUT) or 1500) * 1000
 local started = vim.uv.now()
 
+local out = io.stdout
+if (vim.env.LUSH_BOOTSTRAP_OUT or "") ~= "" then
+  out = io.open(vim.env.LUSH_BOOTSTRAP_OUT, "w") or io.stdout
+end
+
 local function say(fmt, ...)
-  io.stdout:write((select("#", ...) > 0 and fmt:format(...) or fmt) .. "\n")
-  io.stdout:flush()
+  out:write((select("#", ...) > 0 and fmt:format(...) or fmt) .. "\n")
+  out:flush()
 end
 
 local function finish(code)

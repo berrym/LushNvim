@@ -39,7 +39,15 @@ function M.build()
     },
     rename = { enabled = enabled(group, "snacks_rename") },
     scroll = { enabled = enabled(group, "snacks_scroll") },
-    terminal = { enabled = enabled(group, "snacks_terminal") },
+    terminal = {
+      enabled = enabled(group, "snacks_terminal"),
+      -- When LushNvim runs under its own name (NVIM_APPNAME, set by the
+      -- launcher from scripts/install.sh), `nvim` typed in a terminal here
+      -- should be plain Neovim, not LushNvim again. An empty value means
+      -- "nvim" to Neovim. Unsetting it for this process is not an option:
+      -- stdpath() reads it every time.
+      env = (vim.env.NVIM_APPNAME or "") ~= "" and { NVIM_APPNAME = "" } or nil,
+    },
     toggle = { enabled = enabled(group, "snacks_toggle") },
     win = { enabled = enabled(group, "snacks_win") },
     zen = { enabled = enabled(group, "snacks_zen") },

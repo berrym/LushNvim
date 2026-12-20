@@ -58,25 +58,30 @@ jobs:
           npm install --global tree-sitter-cli
           rustup component add rust-analyzer
 
-      - name: Use this checkout as the Neovim config
-        run: |
-          mkdir -p "$HOME/.config"
-          ln -s "$GITHUB_WORKSPACE" "$HOME/.config/nvim"
-
       # Plugins, Mason packages and parsers. Keyed on everything that decides
       # what gets installed.
       - uses: actions/cache@v6
         with:
-          path: ~/.local/share/nvim
-          key: nvim-data-${{ runner.os }}-${{ runner.arch }}-${{ matrix.nvim }}-${{ hashFiles('lazy-lock.json', 'lua/user/config.lua', 'lua/config/languages.lua', 'lua/config/lazy.lua') }}
+          path: ~/.local/share/lushnvim
+          key: lushnvim-data-${{ runner.os }}-${{ runner.arch }}-${{ matrix.nvim }}-${{ hashFiles('lazy-lock.json', 'lua/example_user_config.lua', 'lua/config/languages.lua', 'lua/config/lazy.lua') }}
           restore-keys: |
-            nvim-data-${{ runner.os }}-${{ runner.arch }}-${{ matrix.nvim }}-
+            lushnvim-data-${{ runner.os }}-${{ runner.arch }}-${{ matrix.nvim }}-
 
-      - name: Install plugins, Mason packages and parsers
-        run: nvim --headless -c "luafile scripts/bootstrap.lua"
+      # The installer as a user runs it: links this checkout as the lushnvim
+      # config, creates lua/user/config.lua from the example, writes the
+      # lushnvim command, and installs plugins, Mason packages and parsers.
+      - name: Install LushNvim
+        run: scripts/install.sh --link "$GITHUB_WORKSPACE"
+
+      - name: The lushnvim command uses its own directories
+        run: |
+          config=$("$HOME/.local/bin/lushnvim" --headless -c 'lua io.stdout:write(vim.fn.stdpath("config"))' -c qa)
+          echo "$config"
+          test "$config" = "$HOME/.config/lushnvim"
+          test ! -e "$HOME/.config/nvim"
 
       - name: Smoke test
-        run: scripts/smoke.sh
+        run: NVIM_APPNAME=lushnvim scripts/smoke.sh
 
       - name: Upload Neovim logs
         if: failure()
@@ -84,6 +89,6 @@ jobs:
         with:
           name: nvim-logs-${{ matrix.os }}-${{ matrix.nvim }}
           path: |
-            ~/.local/state/nvim/*.log
-            ~/.local/state/nvim/logs/*.log
+            ~/.local/state/lushnvim/*.log
+            ~/.local/state/lushnvim/logs/*.log
           if-no-files-found: ignore

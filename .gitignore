@@ -2,3 +2,4 @@
 !.luarc.json
 !lazy-lock.json
 lua/custom
+lua/user/config.lua

@@ -35,23 +35,50 @@ What makes it work as a handoff:
 
 ## Installation
 
-Direct installation:
+LushNvim installs next to your normal Neovim setup, not over it. It gets its own command, `lushnvim`, and its own directories; plain `nvim` keeps using `~/.config/nvim` as before.
+
+    $ curl -fsSL https://raw.githubusercontent.com/berrym/LushNvim/master/scripts/install.sh | bash
+
+To read the script before running it:
+
+    $ curl -fsSLO https://raw.githubusercontent.com/berrym/LushNvim/master/scripts/install.sh
+    $ less install.sh
+    $ bash install.sh
+
+The installer checks for Neovim 0.12 or later, git and a C compiler, clones the config, creates your settings file from the example, writes the command to `~/.local/bin`, and installs the plugins, tools and parsers. Run it again at any time to update.
+
+| Option | Effect |
+|--------|--------|
+| `--alias NAME` | Also install a shorter command, e.g. `--alias lvi` |
+| `--name NAME` | Use another app name and command than `lushnvim` |
+| `--link DIR` | Use a checkout you already have (linked, not cloned) |
+| `--branch REF`, `--repo URL` | Install another branch, tag or fork |
+| `--bin DIR` | Put the command somewhere other than `~/.local/bin` |
+| `--no-bootstrap` | Leave plugin and tool installation to the first start |
+| `--uninstall` | Remove the command, the config and its data |
+
+Pass options to the piped form after `-s --`, for example `... | bash -s -- --alias lvi`.
+
+| What | Where |
+|------|-------|
+| Config (this repository) | `~/.config/lushnvim` |
+| Plugins, Mason tools, sessions | `~/.local/share/lushnvim` |
+| Logs, undo history, views | `~/.local/state/lushnvim` |
+| Command | `~/.local/bin/lushnvim` |
+
+The command is a two-line script that starts `nvim` with `NVIM_APPNAME=lushnvim`. Terminals opened inside LushNvim do not inherit that, so `nvim` typed there is plain Neovim.
+
+### As your main Neovim config
+
+To have plain `nvim` start LushNvim, clone or link the repository as `~/.config/nvim`:
 
     $ git clone https://github.com/berrym/LushNvim.git ~/.config/nvim
-
-Recommended — clone to a separate location and symlink:
-
-    $ git clone https://github.com/berrym/LushNvim.git ~/path/to/LushNvim
-    $ ln -s ~/path/to/LushNvim ~/.config/nvim
+    $ cp ~/.config/nvim/lua/example_user_config.lua ~/.config/nvim/lua/user/config.lua
 
 
 ## Configuration
 
-LushNvim is configured through a single file. To set up your personal configuration:
-
-    $ cp ~/.config/nvim/lua/example_user_config.lua ~/.config/nvim/lua/user/config.lua
-
-Edit `lua/user/config.lua` to customize your setup.
+LushNvim is configured through a single file, `lua/user/config.lua` in the config directory (`~/.config/lushnvim/lua/user/config.lua` after a normal install). The installer creates it from `lua/example_user_config.lua`; it is yours, and git does not track it, so updates never touch it.
 
 ### Language Bundles
 

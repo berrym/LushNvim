@@ -307,30 +307,31 @@ M.enable_plugins = {
 -- add extra plugins in here
 -- NOTE: rustaceanvim is now a core plugin in lazy.lua, toggle via enable_plugins.rustaceanvim
 M.plugins = {
-  -- {
-  --   "folke/tokyonight.nvim",
-  --   lazy = false,
-  --   cond = M.enable_plugins.tokyonight,
-  --   config = function()
-  --     require("user.plugin-configs.tokyonight")
-  --   end,
-  -- },
-  -- {
-  --   "catppuccin/nvim",
-  --   lazy = false,
-  --   cond = M.enable_plugins.catppuccin,
-  --   config = function()
-  --     require("user.plugin-configs.catppuccin")
-  --   end,
-  -- },
-  -- {
-  --   "EdenEast/nightfox.nvim",
-  --   lazy = false,
-  --   cond = M.enable_plugins.nightfox,
-  --   config = function()
-  --     require("user.plugin-configs.nightfox")
-  --   end,
-  -- },
+  -- Colorschemes. The one chosen in M.custom_conf below must be listed here.
+  {
+    "folke/tokyonight.nvim",
+    lazy = false,
+    cond = M.enable_plugins.tokyonight,
+    config = function()
+      require("user.plugin-configs.tokyonight")
+    end,
+  },
+  {
+    "catppuccin/nvim",
+    lazy = false,
+    cond = M.enable_plugins.catppuccin,
+    config = function()
+      require("user.plugin-configs.catppuccin")
+    end,
+  },
+  {
+    "EdenEast/nightfox.nvim",
+    lazy = false,
+    cond = M.enable_plugins.nightfox,
+    config = function()
+      require("user.plugin-configs.nightfox")
+    end,
+  },
 }
 
 M.lsp_configs = {
@@ -436,7 +437,8 @@ M.custom_conf = function()
   utils.notify_info("Here be dragons! Fear is the mind killer.", "<== lususnaturae ==>")
 
   -- set color scheme (any scheme available through :LushColors picker)
-  utils.colors("carbonfox")
+  utils.colors("catppuccin-macchiato")
+  -- utils.colors("carbonfox")
   -- utils.colors("nightfox")
   -- utils.colors("duskfox")
   -- utils.colors("tokyonight-night")
