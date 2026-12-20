@@ -7,6 +7,10 @@
 #
 #   scripts/smoke.sh
 #
+# To test another Neovim build with the same config:
+#
+#   LUSH_SMOKE_NVIM=/path/to/nvim scripts/smoke.sh
+#
 # It uses the real config and plugin directories, in a throwaway work
 # directory. The project.nvim history is restored afterwards. Do not run it
 # while another headless Neovim is installing Mason packages.
@@ -49,7 +53,9 @@ fi
 
 export LUSH_SMOKE_DIR=$work/files
 export LUSH_SMOKE_REPORT=$report
-run="stty cols 160 rows 50 2>/dev/null; nvim -c 'luafile $here/smoke.lua'"
+# LUSH_SMOKE_NVIM: test another Neovim build, e.g. a release tarball.
+nvim=${LUSH_SMOKE_NVIM:-nvim}
+run="stty cols 160 rows 50 2>/dev/null; '$nvim' -c 'luafile $here/smoke.lua'"
 
 cd "$work/files" || exit 1
 if command -v script >/dev/null 2>&1; then
@@ -61,7 +67,7 @@ if command -v script >/dev/null 2>&1; then
     script -q /dev/null sh -c "$run" >/dev/null 2>&1
   fi
 else
-  nvim --headless -c "luafile $here/smoke.lua" >/dev/null 2>&1
+  "$nvim" --headless -c "luafile $here/smoke.lua" >/dev/null 2>&1
 fi
 cd "$here" || exit 1
 

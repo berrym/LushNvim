@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: StyLua
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: JohnnyMorganz/stylua-action@v5
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          version: 2.0.2
+          args: --check .
+
+  smoke:
+    name: Smoke test (${{ matrix.os }}, nvim ${{ matrix.nvim }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        # The previous release line (what MacPorts still ships) and the
+        # current stable release.
+        nvim: [v0.12.7, stable]
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: rhysd/action-setup-vim@v1
+        with:
+          neovim: true
+          version: ${{ matrix.nvim }}
+
+      # nvim-treesitter builds parsers with the tree-sitter CLI; rustaceanvim
+      # uses rustup's rust-analyzer.
+      - name: Install tools the config expects
+        run: |
+          npm install --global tree-sitter-cli
+          rustup component add rust-analyzer
+
+      - name: Use this checkout as the Neovim config
+        run: |
+          mkdir -p "$HOME/.config"
+          ln -s "$GITHUB_WORKSPACE" "$HOME/.config/nvim"
+
+      # Plugins, Mason packages and parsers. Keyed on everything that decides
+      # what gets installed.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.local/share/nvim
+          key: nvim-data-${{ runner.os }}-${{ runner.arch }}-${{ matrix.nvim }}-${{ hashFiles('lazy-lock.json', 'lua/user/config.lua', 'lua/config/languages.lua', 'lua/config/lazy.lua') }}
+          restore-keys: |
+            nvim-data-${{ runner.os }}-${{ runner.arch }}-${{ matrix.nvim }}-
+
+      - name: Install plugins, Mason packages and parsers
+        run: nvim --headless -c "luafile scripts/bootstrap.lua"
+
+      - name: Smoke test
+        run: scripts/smoke.sh
+
+      - name: Upload Neovim logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: nvim-logs-${{ matrix.os }}-${{ matrix.nvim }}
+          path: |
+            ~/.local/state/nvim/*.log
+            ~/.local/state/nvim/logs/*.log
+          if-no-files-found: ignore

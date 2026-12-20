@@ -99,7 +99,7 @@ LushNvim includes built-in commands for inspection, configuration, and reload:
 
 | Command | Description |
 |---------|-------------|
-| `:checkhealth lush` / `:LushHealth` | Full diagnostic: nvim version, external tools, mason packages, LSP servers, treesitter parsers, snacks modules, registry health |
+| `:checkhealth lush` / `:LushHealth` | Full diagnostic: nvim version, external tools, mason packages, LSP servers, shims, treesitter parsers, snacks modules, registry health |
 | `:LushStatus` | At-a-glance config panel: colorscheme, statusline, enabled features, snacks modules, LSP clients, DAP adapters |
 | `:LushInfo` | Current buffer's LSP clients, formatters, linters, DAP adapter, treesitter status |
 | `:LushFeatures` | Telescope picker to toggle any `enable_plugins` flag with persistence and auto-reload (`<Tab>` to multi-select, `<C-a>` to batch-apply) |
@@ -125,6 +125,16 @@ scripts/smoke.sh
 ```
 
 It takes about 30 seconds and exits non-zero on failure. Deprecation notices and other warnings are listed but do not fail the run. Sample files live in a throwaway directory; when adding a bundle to `languages.lua`, add its sample to `scripts/smoke.lua`.
+
+GitHub Actions runs the same test on Linux and macOS, on Neovim 0.12 and the current stable release, for every push to `master` (`.github/workflows/ci.yml`), together with `stylua --check`. To try another Neovim build locally: `LUSH_SMOKE_NVIM=/path/to/nvim scripts/smoke.sh`. The runners start with no plugins installed, so `scripts/bootstrap.lua` first waits for the plugins, Mason packages and treesitter parsers to install. It works the same way on a new machine:
+
+```sh
+nvim --headless -c "luafile scripts/bootstrap.lua"
+```
+
+### Shims
+
+Workarounds for things outside this config (a Neovim bug, a plugin calling a deprecated function) live in `lua/lush/shims.lua`, each with the condition under which it can be deleted. `:checkhealth lush` tests those conditions and warns when a shim is no longer needed.
 
 
 ## Keybindings
@@ -271,10 +281,16 @@ lua/
   lush/
     health.lua          :checkhealth lush module
     dashboard.lua       snacks.dashboard config (header, keys, footer)
+    projects.lua        Project picker (restore session or fresh workspace)
+    review.lua          Review points for agent edits
+    rustup.lua          rust-analyzer for the toolchain a project pins
+    shims.lua           Temporary workarounds and when to delete them
     snacks_opts.lua     snacks.nvim opts builder (reload-aware)
+    state.lua           State that survives :LushReload (registries, Claude position)
     statuslines/        Lualine style definitions (lush, fox, evil, etc.)
 after/plugin/       Plugin-specific configuration (one file per plugin/feature)
-scripts/            smoke.sh + smoke.lua: the smoke test
+scripts/            smoke.sh + smoke.lua: the smoke test; bootstrap.lua: first-run installer
+.github/workflows/  CI: StyLua check and the smoke test on Linux and macOS
 init.lua            Entry point
 ```
 

@@ -103,7 +103,10 @@ local function new_message_errors()
   end
   for i = seen_messages + 1, #history do
     local line = history[i]
-    if line:find("stack traceback:", 1, true) then
+    if line:find("^E1568:") then
+      -- Neovim 0.13+: the pseudo-terminal of smoke.sh does not answer the
+      -- background-colour query. A property of the test, not of the config.
+    elseif line:find("stack traceback:", 1, true) then
       -- The error text is the line above its traceback.
       add(history[i - 1] or line)
     elseif
