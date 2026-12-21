@@ -7,7 +7,9 @@ if utils.enabled(group, "claudecode") then
     terminal_cmd = "claude",
     auto_close = true,
     track_selection = true,
-    auto_start = true,
+    -- :LushReload runs this file again. The server is up by then, and asking
+    -- the plugin to start it a second time gets a warning.
+    auto_start = not (require("claudecode").state or {}).server,
     log_level = "warn",
     diff_opts = {
       auto_close_on_accept = true,
