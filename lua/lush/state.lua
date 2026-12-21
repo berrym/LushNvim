@@ -20,4 +20,9 @@ return {
   -- for the package list (utils.when_mason_ready, mason_ensure) and setups
   -- held back by utils.when_mason_idle.
   mason_pending = 0,
+  -- The update or bump in progress ("LushUpdate", "LushBump"), so that a
+  -- second one is not started; and whether this session has looked for
+  -- updates yet (lua/lush/update.lua).
+  update_running = nil,
+  update_checked = false,
 }

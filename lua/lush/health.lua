@@ -195,6 +195,36 @@ M.check = function()
   else
     h.warn("lazy-lock.json missing — plugin versions will float")
   end
+  -- Up to date with the repository and the lock file (lua/lush/update.lua)
+  local ok_update, update = pcall(require, "lush.update")
+  if ok_update then
+    local status = update.status()
+    local repo = status.repo
+    if not repo.is_repo then
+      h.info("Config directory is not a git checkout; :LushUpdate has nothing to pull")
+    elseif not repo.upstream then
+      h.info("Config checkout follows no remote branch; :LushUpdate has nothing to pull")
+    elseif repo.behind > 0 then
+      h.warn(
+        ("Config is behind %s by %d commit%s"):format(
+          repo.upstream,
+          repo.behind,
+          repo.behind == 1 and "" or "s"
+        ),
+        { "Run :LushUpdate" }
+      )
+    else
+      h.ok("Config is up to date with " .. repo.upstream .. " (as of the last fetch)")
+    end
+    if #status.off_lock > 0 then
+      h.warn(
+        "Not at the lazy-lock.json commit: " .. table.concat(status.off_lock, ", "),
+        { "Run :LushUpdate" }
+      )
+    else
+      h.ok("Plugins are at the lazy-lock.json commits")
+    end
+  end
   -- after/plugin files for migrated configs
   local migrated = { "dap", "gitsigns", "notify", "ufo", "snacks", "telescope" }
   local config_root = vim.fn.stdpath("config")

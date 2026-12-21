@@ -1,8 +1,43 @@
 local create_user_command = vim.api.nvim_create_user_command
 
-create_user_command("LushUpdate", function()
-  require("config.utils").update_all()
-end, { desc = "Updates plugins, mason packages, treesitter parsers" })
+-- Updating (lua/lush/update.lua). :LushUpdate brings this machine in line
+-- with the repository; :LushBump is the maintainer's step that moves the
+-- plugins and tools themselves to newer versions.
+local update_actions = { "check", "example", "undo" }
+create_user_command("LushUpdate", function(opts)
+  local update = require("lush.update")
+  local action = opts.args
+  if action == "" then
+    update.update()
+  elseif action == "undo" then
+    update.undo()
+  elseif action == "example" then
+    update.example()
+  elseif action == "check" then
+    update.check(true)
+  else
+    require("config.utils").notify_warn(
+      "Unknown: " .. action .. ". Use :LushUpdate, or one of " .. table.concat(update_actions, ", "),
+      "LushUpdate"
+    )
+  end
+end, {
+  nargs = "?",
+  complete = function(lead)
+    return vim.tbl_filter(function(action)
+      return action:sub(1, #lead) == lead
+    end, update_actions)
+  end,
+  desc = "Bring this machine up to date with the repository (undo, example, check)",
+})
+
+create_user_command(
+  "LushBump",
+  function()
+    require("lush.update").bump()
+  end,
+  { desc = "Move plugins and tools to their newest versions, test, commit and push the lock file" }
+)
 
 -- Hot-reload LushNvim's own modules and re-source after/plugin/*. `:LushReload!`
 -- (bang) additionally replays `user.config.custom_conf()` — useful when you've
@@ -373,6 +408,47 @@ create_user_command("LushStatus", function()
     end
   else
     add("  snacks not loaded")
+  end
+
+  section("Updates")
+  local ok_update, update = pcall(require, "lush.update")
+  if ok_update then
+    local status = update.status()
+    local repo = status.repo
+    if not repo.is_repo then
+      add("  Config: not a git checkout")
+    elseif not repo.upstream then
+      add(
+        "  Config: "
+          .. (repo.branch or "no branch")
+          .. " at "
+          .. repo.head:sub(1, 7)
+          .. ", follows no remote"
+      )
+    else
+      local standing = "up to date with " .. repo.upstream
+      if repo.behind > 0 and repo.ahead > 0 then
+        standing = ("%d behind and %d ahead of %s"):format(repo.behind, repo.ahead, repo.upstream)
+      elseif repo.behind > 0 then
+        standing = ("%d behind %s (:LushUpdate)"):format(repo.behind, repo.upstream)
+      elseif repo.ahead > 0 then
+        standing = ("%d ahead of %s"):format(repo.ahead, repo.upstream)
+      end
+      add("  Config:  " .. repo.branch .. " at " .. repo.head:sub(1, 7) .. ", " .. standing)
+      add(
+        "  Fetched: " .. (status.checked and os.date("%Y-%m-%d %H:%M", status.checked) or "not yet")
+      )
+    end
+    add(
+      "  Plugins: "
+        .. (
+          #status.off_lock == 0 and "all at the lock file commits"
+          or (#status.off_lock .. " not at the lock file commit (:LushUpdate)")
+        )
+    )
+    if #repo.dirty > 0 then
+      add("  Uncommitted: " .. table.concat(repo.dirty, ", "))
+    end
   end
 
   section("LSP / DAP")

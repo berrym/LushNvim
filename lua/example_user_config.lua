@@ -239,6 +239,18 @@ M.autocommands = {
   go_golangci_lint = true, -- lint with golangci-lint in projects that have a .golangci.* file
 }
 
+-- Updating. LushNvim says so when the repository has something new, and
+-- :LushUpdate brings this machine up to date. See "Updating" in the README.
+M.updates = {
+  -- Look for updates after the start (a fetch at most once a day). It only
+  -- tells you; nothing is changed until you run :LushUpdate.
+  check = true,
+  -- :LushBump, once the smoke test has passed: "ask" shows the updated
+  -- plugins and asks before it commits and pushes lazy-lock.json; "auto"
+  -- does both without asking, unless something is not as expected.
+  push = "ask",
+}
+
 -- set to false to disable plugins
 -- Default value is true if left blank
 M.enable_plugins = {

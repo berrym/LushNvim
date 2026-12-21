@@ -45,7 +45,7 @@ To read the script before running it:
     $ less install.sh
     $ bash install.sh
 
-The installer checks for Neovim 0.12 or later, git and a C compiler, clones the config, creates your settings file from the example, writes the command to `~/.local/bin`, and installs the plugins, tools and parsers. Run it again at any time to update.
+The installer checks for Neovim 0.12 or later, git and a C compiler, clones the config, creates your settings file from the example, writes the command to `~/.local/bin`, and installs the plugins, tools and parsers. To update afterwards, see [Updating](#updating).
 
 | Option | Effect |
 |--------|--------|
@@ -120,6 +120,81 @@ Both approaches can be combined — use bundles for the base and override specif
 - Run `:checkhealth lush` to verify everything is installed correctly.
 
 
+## Updating
+
+LushNvim tells you when there is something to update. A few seconds after it starts it compares your installation with the repository and says so in one notice, for example `2 new commits in origin/master. Run :LushUpdate to bring this machine up to date.` It asks the repository at most once a day, stays quiet when there is no network, and changes nothing by itself.
+
+### Bring this machine up to date
+
+1. Run `:LushUpdate`.
+2. Read the report. If it ends with `Restart LushNvim to finish`, restart. If not, you are done.
+
+That is all there is to remember. `:LushUpdate` does these things in order:
+
+- pulls the new commits of the config (fast-forward only),
+- puts every plugin on the commit `lazy-lock.json` names, installs new plugins and removes the ones no longer used,
+- installs the Mason tools and treesitter parsers the config asks for,
+- reloads the config when that is enough to apply the change, and tells you to restart when it is not.
+
+It is safe to run at any time, also when nothing is new, and also after a `git pull` by hand: it then does the remaining steps.
+
+Your settings in `lua/user/config.lua` are never touched. When an update changed the example settings, the report says so and `:LushUpdate example` shows what is new, for you to copy over what you want.
+
+If something is wrong after an update, `:LushUpdate undo` returns the config and the plugins to where the update started.
+
+| Command | What it does |
+|---------|--------------|
+| `:LushUpdate` | Bring this machine up to date with the repository |
+| `:LushUpdate undo` | Go back to where the last update started |
+| `:LushUpdate example` | Show what the last update changed in the example settings |
+| `:LushUpdate check` | Look for updates now instead of waiting for the daily check |
+| `:LushStatus` | Shows, under "Updates", where the config and the plugins stand |
+
+When `:LushUpdate` does not pull, it says why and leaves the config as it was:
+
+| Report | What to do |
+|--------|------------|
+| `uncommitted changes in ...` | You have edited files of the config. Commit or stash them, then run `:LushUpdate` again. A change to `lazy-lock.json` alone does not count. |
+| `... have gone separate ways` | You have commits of your own and the repository has new ones. Run `git pull --rebase` in the config directory, then `:LushUpdate`. |
+| `could not reach the remote` | No network, or no access to the repository. Try again later. |
+
+To turn the daily notice off, set `check = false` in `M.updates` in `lua/user/config.lua`.
+
+If LushNvim does not start at all, the same update from a shell:
+
+```sh
+cd ~/.config/lushnvim
+git pull --ff-only
+lushnvim --headless -c "luafile scripts/bootstrap.lua"
+```
+
+To go back to an earlier commit from a shell, use `git reset --keep <commit>` in place of the pull, then the same last line.
+
+### Newer plugins and tools
+
+Which plugin versions LushNvim runs is recorded in `lazy-lock.json`, and `:LushUpdate` only follows that file. Moving the plugins themselves to newer versions is the job of whoever maintains the repository (you, if this is your own copy or fork). It is one command:
+
+1. Run `:LushBump` on a checkout that has no uncommitted changes and is level with the remote.
+2. Answer its one question, or let it be (see below).
+3. Restart LushNvim. On your other machines, run `:LushUpdate`.
+
+`:LushBump` does these things in order:
+
+- runs the smoke test first, so that a failure afterwards can only come from the update,
+- moves every plugin to its newest commit and every Mason tool that has a newer version to that version,
+- runs the smoke test again,
+- if it fails: puts the lock file, the plugins and the tools back as they were, and shows what failed,
+- if it passes: shows the plugins that changed, commits `lazy-lock.json` and pushes it.
+
+Before the commit and the push it asks once: commit and push, keep the update without committing, or undo it. The push is an ordinary one. It carries one commit that changes one file, and it is refused, never forced, when the remote has moved in the meantime.
+
+To skip the question, set `push = "auto"` in `M.updates`. The changed plugins are still shown, and it still asks when something is not as expected: the smoke test passes with more warnings than before, the remote has moved, or a file other than `lazy-lock.json` changed.
+
+The smoke test shows that the config starts and that every language bundle loads. It cannot show that every plugin still behaves, so the question is the place to notice a plugin you did not expect to move.
+
+Mason tool versions are not recorded in the repository. `:LushBump` updates the tools on the machine it runs on; on other machines, `:Mason` and `U` does the same.
+
+
 ## Health Check and Diagnostics
 
 LushNvim includes built-in commands for inspection, configuration, and reload:
@@ -132,7 +207,8 @@ LushNvim includes built-in commands for inspection, configuration, and reload:
 | `:LushFeatures` | Telescope picker to toggle any `enable_plugins` flag with persistence and auto-reload (`<Tab>` to multi-select, `<C-a>` to batch-apply) |
 | `:LushColors` | Live-preview colorscheme picker; selection persists to `user/config.lua` |
 | `:LushStatusline` | Live-preview statusline style picker; selection persists |
-| `:LushUpdate` | Pull the config repo, then update plugins, mason packages, and treesitter parsers. Skips the pull (with a warning) if the config has uncommitted changes other than `lazy-lock.json`; commit and push the lock afterwards to keep machines in step |
+| `:LushUpdate` | Bring this machine up to date with the repository: pull the config, put the plugins on the `lazy-lock.json` commits, install missing tools and parsers. See [Updating](#updating) |
+| `:LushBump` | For maintainers: move plugins and tools to their newest versions, run the smoke test, undo on failure, commit and push `lazy-lock.json` on success |
 | `:LushReload` | Hot-reload config — clears tracked keymaps and options, re-runs after/plugin, restarts LSPs |
 | `:LushLayoutReset` | Escape hatch when a Claude diff layout gets stuck |
 | `:LushInit` | Create `user/config.lua` from the example template (first-run helper) |
@@ -323,7 +399,7 @@ lua/
     lazy.lua            Plugin specifications (lean — most setup lives in after/plugin/)
     lsp.lua             LSP and completion setup
     options.lua         Default Neovim options
-    usercommands.lua    :LushInfo, :LushStatus, :LushHealth, :LushReload, etc.
+    usercommands.lua    :LushInfo, :LushStatus, :LushHealth, :LushReload, :LushUpdate, etc.
     utils.lua           Utility functions + keymap/option registries
   user/             Your personal configuration
     config.lua          Main user config (copy from example_user_config.lua)
@@ -338,9 +414,11 @@ lua/
     shims.lua           Temporary workarounds and when to delete them
     snacks_opts.lua     snacks.nvim opts builder (reload-aware)
     state.lua           State that survives :LushReload (registries, Claude position)
+    update.lua          :LushUpdate, :LushBump and the notice that something is new
     statuslines/        Lualine style definitions (lush, fox, evil, etc.)
 after/plugin/       Plugin-specific configuration (one file per plugin/feature)
-scripts/            smoke.sh + smoke.lua: the smoke test; bootstrap.lua: first-run installer
+scripts/            install.sh: the installer; smoke.sh + smoke.lua: the smoke test;
+                    bootstrap.lua: installs what the config asks for; bump.lua: the installing half of :LushBump
 .github/workflows/  CI: StyLua check and the smoke test on Linux and macOS
 init.lua            Entry point
 ```

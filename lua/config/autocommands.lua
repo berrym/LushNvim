@@ -14,6 +14,19 @@ autocmd("VimEnter", {
 })
 
 -- Removes any trailing whitespace when saving a file
+-- Updates: a few seconds after the start, say so when the repository has
+-- new commits or the plugins are not at the lock file commits. It changes
+-- nothing; `updates = { check = false }` in the user config turns it off.
+autocmd("VimEnter", {
+  group = augroup("LushUpdateCheck", { clear = true }),
+  once = true,
+  callback = function()
+    vim.defer_fn(function()
+      require("lush.update").check()
+    end, 3000)
+  end,
+})
+
 if utils.enabled(group, "whitespace_cleanup") then
   autocmd("BufWritePre", {
     desc = "remove trailing whitespace on save",

@@ -1,14 +1,20 @@
--- First-run installer for a machine with empty Neovim data directories.
+-- Installs what the config asks for: on a machine with empty Neovim data
+-- directories (scripts/install.sh, CI), and after the config changed
+-- (:LushUpdate and :LushBump, see lua/lush/update.lua).
 --
 --   nvim --headless -c "luafile scripts/bootstrap.lua"
 --
--- Starting Neovim already clones the plugins at the lazy-lock.json commits.
--- The Mason packages and treesitter parsers the config asks for are then
--- installed in the background; this waits for them and prints what happened,
--- so the next start (the smoke test in CI) finds everything in place.
+-- Starting Neovim already clones the missing plugins at the lazy-lock.json
+-- commits. Plugins that are there at another commit are put on the lock
+-- file's, and those the config no longer uses are removed. The Mason
+-- packages and treesitter parsers the config asks for are installed in the
+-- background; this waits for them and prints what happened, so the next
+-- start finds everything in place. Last, the parsers are brought to the
+-- versions the installed nvim-treesitter names.
 --
--- Exit status: 1 when a plugin is missing or the wait timed out, 0 otherwise.
--- A Mason package or parser that fails to install is reported, not fatal.
+-- Exit status: 1 when a plugin is missing or not at its lock file commit,
+-- or the wait timed out; 0 otherwise. A Mason package or parser that fails
+-- to install is reported, not fatal.
 --
 -- LUSH_BOOTSTRAP_TIMEOUT: seconds to wait in total (default 1500).
 -- LUSH_BOOTSTRAP_OUT: file to write the progress lines to instead of stdout.
@@ -41,6 +47,29 @@ local function main()
   local uc = utils.get_user_config()
 
   -- Plugins: lazy.nvim installed the missing ones while the config loaded.
+  -- It leaves the others where they are, also when lazy-lock.json has since
+  -- come to name other commits (a pull, an undo).
+  local lazy_config = require("lazy.core.config")
+  local update = require("lush.update")
+  local function off_lock()
+    return vim.tbl_filter(function(name)
+      return lazy_config.plugins[name] ~= nil
+    end, update.off_lock())
+  end
+  local moved = off_lock()
+  if #moved > 0 then
+    say("Plugins: putting %d on the lock file commits", #moved)
+    require("lazy").restore({ plugins = moved, wait = true, show = false })
+  end
+  if #lazy_config.to_clean > 0 then
+    say("Plugins: removing %d the config no longer uses", #lazy_config.to_clean)
+    require("lazy").clean({ wait = true, show = false })
+  end
+  local still_off = off_lock()
+  for _, name in ipairs(still_off) do
+    say("  off the lock file  %s", name)
+  end
+
   local missing_plugins = {}
   for name, plugin in pairs(require("lazy.core.config").plugins) do
     if plugin._.installed == false then
@@ -163,11 +192,22 @@ local function main()
       for _, lang in ipairs(langs) do
         say("  missing  %s", lang)
       end
+      -- An installed parser has to be the version this nvim-treesitter was
+      -- written for. That only moves when the plugin did; otherwise this
+      -- finds nothing to do and uses no network.
+      if utils.enabled(group, "treesitter") and not timed_out then
+        local updated, err = pcall(function()
+          require("nvim-treesitter").update():wait(600000)
+        end)
+        if not updated then
+          say("  parsers not updated: %s", tostring(err))
+        end
+      end
       say("Took %d s", (now - started) / 1000)
       if timed_out then
         say("FAIL: timed out")
       end
-      finish((timed_out or #missing_plugins > 0) and 1 or 0)
+      finish((timed_out or #missing_plugins > 0 or #still_off > 0) and 1 or 0)
     end)
   )
 end
