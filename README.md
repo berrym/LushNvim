@@ -151,7 +151,7 @@ LushNvim includes built-in commands for inspection, configuration, and reload:
 scripts/smoke.sh
 ```
 
-It takes about 30 seconds and exits non-zero on failure. Deprecation notices and other warnings are listed but do not fail the run. Sample files live in a throwaway directory; when adding a bundle to `languages.lua`, add its sample to `scripts/smoke.lua`.
+It takes about 30 seconds and exits non-zero on failure. It reads nothing from standard input and leaves the keyboard alone, so it runs the same from a terminal, in CI, from a git hook or from an agent, and Ctrl-C stops it without leaving anything behind. Deprecation notices and other warnings are listed but do not fail the run. Sample files live in a throwaway directory; when adding a bundle to `languages.lua`, add its sample to `scripts/smoke.lua`.
 
 GitHub Actions runs the same test on Linux and macOS, on Neovim 0.12 and the current stable release, for every push to `master` (`.github/workflows/ci.yml`), together with `stylua --check`. To try another Neovim build locally: `LUSH_SMOKE_NVIM=/path/to/nvim scripts/smoke.sh`. The runners start with no plugins installed, so `scripts/bootstrap.lua` first waits for the plugins, Mason packages and treesitter parsers to install. It works the same way on a new machine:
 
