@@ -102,6 +102,16 @@ local function main()
     end, wanted)
   end
 
+  -- A package counts as installed from the moment its directory is there,
+  -- which is before Mason has linked it and closed the install. Quitting in
+  -- between aborts it. Installs outside `wanted` (what the null-ls sources
+  -- of the user config need) may also still be running, or only start once
+  -- the others are done. So besides the packages, wait until Mason has
+  -- nothing running and nothing on its way.
+  local function mason_settled()
+    return not ok_registry or utils.mason_settled()
+  end
+
   say("Waiting for %d Mason packages and %d treesitter parsers", #wanted, #parsers)
 
   -- Parser builds report no failure event, so stop waiting for them once
@@ -114,6 +124,7 @@ local function main()
     2000,
     vim.schedule_wrap(function()
       local packages = pending_packages()
+      local settled = mason_settled()
       local langs = missing_parsers()
       local now = vim.uv.now()
       if #langs ~= parser_count then
@@ -124,9 +135,15 @@ local function main()
 
       if now - last_report >= 30000 then
         last_report = now
-        say("  %3d s: %d packages and %d parsers to go", (now - started) / 1000, #packages, #langs)
+        say(
+          "  %3d s: %d packages and %d parsers to go%s",
+          (now - started) / 1000,
+          #packages,
+          #langs,
+          (#packages == 0 and not settled) and ", Mason is still installing" or ""
+        )
       end
-      if not ((#packages == 0 and parsers_done) or timed_out) then
+      if not ((#packages == 0 and settled and parsers_done) or timed_out) then
         return
       end
       timer:stop()

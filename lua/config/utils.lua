@@ -338,12 +338,12 @@ end
 
 -- True while Mason is installing a package.
 --
--- Mason refuses to install a package that is already installing, and the
--- mason-null-ls and mason-nvim-dap setups ask for every missing package
--- without checking. Running either again mid-install (:LushReload while a
--- new machine is still installing, or while a failed install is retried)
--- throws "Package is already installing". Callers use this to hold back
--- their install requests.
+-- Mason refuses to install a package that is already installing, and
+-- mason-null-ls and mason-nvim-dap install a missing package without
+-- checking for that. Their `automatic_installation` does it straight from
+-- setup(), so setup must not run while an install is going: callers use this
+-- (or when_mason_idle) to hold it back. Their `ensure_installed` lists are
+-- not used at all, see mason_ensure.
 M.mason_busy = function()
   if state.mason_installing == nil then
     local ok, registry = pcall(require, "mason-registry")
@@ -362,11 +362,25 @@ M.mason_busy = function()
   return next(state.mason_installing) ~= nil
 end
 
+-- lush.state outlives :LushReload, so in a session started before this field
+-- existed it is not there.
+local function mason_pending(delta)
+  state.mason_pending = (state.mason_pending or 0) + delta
+end
+
+-- True when Mason is installing nothing and nothing is about to ask it to:
+-- nothing waiting for the package list (when_mason_ready, mason_ensure), no
+-- setup held back by when_mason_idle. scripts/bootstrap.lua waits for this before it quits.
+M.mason_settled = function()
+  return not M.mason_busy() and (state.mason_pending or 0) == 0
+end
+
 -- Run fn now, or as soon as Mason has no install in progress.
 M.when_mason_idle = function(fn)
   if not M.mason_busy() then
     return fn()
   end
+  mason_pending(1)
   local timer = assert(vim.uv.new_timer())
   timer:start(
     1000,
@@ -375,10 +389,85 @@ M.when_mason_idle = function(fn)
       if not M.mason_busy() and not timer:is_closing() then
         timer:stop()
         timer:close()
+        mason_pending(-1)
         fn()
       end
     end)
   )
+end
+
+-- Run fn once Mason's package list is there.
+--
+-- On a first start the list is still downloading, and a package asked for
+-- before it arrives is "not found" and never installed. One
+-- registry.refresh() is not enough to wait for it: on a new machine its
+-- callback has been seen to come back with the list still empty. So look,
+-- and ask again until it is there. After about 20 s (no network) fn runs
+-- regardless, so that a setup waiting here still happens.
+M.when_mason_ready = function(fn)
+  local ok, registry = pcall(require, "mason-registry")
+  if not ok then
+    return fn()
+  end
+  M.mason_busy() -- start tracking installs before the first one
+  mason_pending(1)
+  local attempts = 0
+  local function try()
+    attempts = attempts + 1
+    registry.refresh(vim.schedule_wrap(function()
+      local listed, names = pcall(registry.get_all_package_names)
+      if (listed and #names > 0) or attempts >= 20 then
+        mason_pending(-1)
+        fn()
+      else
+        vim.defer_fn(try, 1000)
+      end
+    end))
+  end
+  try()
+end
+
+-- Install the Mason packages in `ids` that are neither installed nor being
+-- installed. An id is a name or "name@version"; `resolve` (optional) turns a
+-- name into the Mason package name, returning nil for one to skip.
+--
+-- This takes the place of the `ensure_installed` lists of mason-null-ls and
+-- mason-nvim-dap. Those install after Mason's package list has been
+-- refreshed, which can be seconds after setup() on a first start or with a
+-- day-old list, and only then check that the package is not installed.
+-- Two setups in that time (:LushReload right after the debugger loaded) both
+-- ask for the same package, and the second throws "Package is already
+-- installing". Nothing at setup time can tell that a request is on its way,
+-- so the check has to sit next to the install, as it does here.
+M.mason_ensure = function(ids, resolve)
+  local ok, registry = pcall(require, "mason-registry")
+  if not ok or #ids == 0 then
+    return
+  end
+  M.when_mason_ready(function()
+    local parse = require("mason-core.package").Parse
+    for _, id in ipairs(ids) do
+      local name, version = parse(id)
+      if resolve then
+        name = resolve(name)
+      end
+      local pkg = name and registry.has_package(name) and registry.get_package(name)
+      if pkg and not pkg:is_installed() and not pkg:is_installing() then
+        M.notify_info("Installing " .. pkg.name, "Mason")
+        pkg:install({ version = version }):once(
+          "closed",
+          vim.schedule_wrap(function()
+            if not pkg:is_installed() then
+              M.notify_warn(
+                "Could not install " .. pkg.name .. "; see :Mason and :MasonLog",
+                "Mason"
+              )
+            end
+          end)
+        )
+      end
+    end
+  end)
 end
 
 M.map = function(mode, lhs, rhs, opts)

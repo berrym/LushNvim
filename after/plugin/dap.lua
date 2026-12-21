@@ -67,12 +67,13 @@ local function setup_dap()
     local user_config = utils.get_user_config()
     local sources = user_config.mason_ensure_installed and user_config.mason_ensure_installed.dap
       or {}
-    -- No install requests while Mason is mid-install (see utils.mason_busy);
-    -- the adapters are picked up on the next start or reload.
-    local busy = utils.mason_busy()
     mason_dap.setup({
-      ensure_installed = busy and {} or sources,
-      automatic_installation = not busy,
+      -- `sources` is installed through utils.mason_ensure below, which a
+      -- second setup (:LushReload) cannot trip over; see there.
+      ensure_installed = {},
+      -- Installs straight from setup() without checking for a running
+      -- install, so not while Mason is busy; a later setup catches up.
+      automatic_installation = not utils.mason_busy(),
       handlers = {
         -- Default: auto-configure all installed adapters
         function(config)
@@ -86,6 +87,9 @@ local function setup_dap()
         js = function() end,
       },
     })
+    utils.mason_ensure(sources, function(name)
+      return require("mason-nvim-dap.mappings.source").nvim_dap_to_package[name]
+    end)
   end
 
   -- ══════════════════════════════════════════════════════════════════

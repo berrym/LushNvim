@@ -16,4 +16,8 @@ return {
   -- Mason packages being installed right now (name -> true), kept current by
   -- utils.mason_busy. nil until the first call has hooked Mason's events.
   mason_installing = nil,
+  -- Mason install requests that have not reached Mason yet: callers waiting
+  -- for the package list (utils.when_mason_ready, mason_ensure) and setups
+  -- held back by utils.when_mason_idle.
+  mason_pending = 0,
 }
