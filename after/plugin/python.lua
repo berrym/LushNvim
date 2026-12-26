@@ -20,6 +20,41 @@ if utils.enabled(group, "lsp") then
     desc = "LSP: Disable ruff hover (ty provides types and documentation)",
   })
 
+  -- Show what `ty check` and `ruff check` report, once. ty also sends hints
+  -- that are not rules (unused names, unreachable code) and has no setting to
+  -- turn them off (astral-sh/ty#3341); ruff has rules for unused names. An
+  -- undefined name comes from both: ty's report stays, as it offers to add the
+  -- import. ruff's stays where ty has none, such as in files ty excludes. Done
+  -- whenever diagnostics change, as the two arrive in either order.
+  vim.api.nvim_create_autocmd("DiagnosticChanged", {
+    group = vim.api.nvim_create_augroup("lush_python_diagnostics", { clear = true }),
+    callback = function(args)
+      if vim.bo[args.buf].filetype ~= "python" then
+        return
+      end
+      local by_ns, undefined = {}, {}
+      for _, d in ipairs(vim.diagnostic.get(args.buf)) do
+        by_ns[d.namespace] = by_ns[d.namespace] or {}
+        table.insert(by_ns[d.namespace], d)
+        if d.source == "ty" and d.code == "unresolved-reference" then
+          undefined[d.lnum .. ":" .. d.col] = true
+        end
+      end
+      for ns, list in pairs(by_ns) do
+        local kept = vim.tbl_filter(function(d)
+          if d.source == "ty" then
+            return d.code ~= nil or d.severity ~= vim.diagnostic.severity.HINT
+          end
+          return not (d.code == "F821" and undefined[d.lnum .. ":" .. d.col])
+        end, list)
+        if #kept < #list then
+          vim.diagnostic.set(ns, args.buf, kept)
+        end
+      end
+    end,
+    desc = "Python: drop duplicate diagnostics and ty's hints",
+  })
+
   -- Python-specific keybindings (only in Python buffers)
   vim.api.nvim_create_autocmd("FileType", {
     pattern = "python",

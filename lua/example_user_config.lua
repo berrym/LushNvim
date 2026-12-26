@@ -396,6 +396,7 @@ M.lsp_configs = {
   --   settings = {
   --     ty = {
   --       diagnosticMode = "openFilesOnly", -- "off", "openFilesOnly", "workspace"
+  --       showSyntaxErrors = false, -- ruff reports them too
   --     },
   --   },
   -- },
@@ -404,6 +405,7 @@ M.lsp_configs = {
   --   filetypes = { "python" },
   --   init_options = {
   --     settings = {
+  --       configurationPreference = "filesystemFirst", -- the project's own ruff config wins
   --       lineLength = 100,
   --       lint = {
   --         select = { "E", "F", "W", "I" }, -- pyflakes/pycodestyle + isort

@@ -71,6 +71,8 @@ M.bundles = {
         settings = {
           ty = {
             diagnosticMode = "openFilesOnly",
+            -- ruff reports them too
+            showSyntaxErrors = false,
           },
         },
       },
@@ -79,6 +81,9 @@ M.bundles = {
         filetypes = { "python" },
         init_options = {
           settings = {
+            -- A project's own ruff configuration wins; the settings below
+            -- are for files without one.
+            configurationPreference = "filesystemFirst",
             lineLength = 100,
             lint = { select = { "E", "F", "W", "I" } },
             format = { lineLength = 100 },
