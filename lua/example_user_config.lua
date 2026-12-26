@@ -103,7 +103,7 @@ end
 M.mason_ensure_installed = {
   null_ls = {
     --   "autotools-language-server",
-    --   "basedpyright",
+    --   "ty", -- Python type checker and language server
     --   "ruff", -- Replaces black, pylint, isort - all-in-one linter/formatter
     --   "black", -- Replaced by ruff
     --   "checkmake",
@@ -388,20 +388,14 @@ M.lsp_configs = {
     end,
     log_level = 2,
   },
-  -- Python: basedpyright (type checking) + ruff (linting/formatting)
-  -- basedpyright = {
-  --   cmd = { "basedpyright-langserver", "--stdio" },
+  -- Python: ty (type checking) + ruff (linting/formatting)
+  -- Set rules per project, in [tool.ty] of pyproject.toml or in ty.toml.
+  -- ty = {
+  --   cmd = { "ty", "server" },
   --   filetypes = { "python" },
   --   settings = {
-  --     basedpyright = {
-  --       disableOrganizeImports = true, -- ruff handles this
-  --       analysis = {
-  --         autoSearchPaths = true,
-  --         diagnosticMode = "openFilesOnly",
-  --         useLibraryCodeForTypes = true,
-  --         typeCheckingMode = "standard", -- "off", "basic", "standard", "strict", "all"
-  --         ignore = { "*" }, -- ruff handles linting
-  --       },
+  --     ty = {
+  --       diagnosticMode = "openFilesOnly", -- "off", "openFilesOnly", "workspace"
   --     },
   --   },
   -- },

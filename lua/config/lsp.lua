@@ -40,6 +40,10 @@ if enabled(group, "lsp") then
     -- vtsls is the JS/TS server; ts_ls would duplicate it
     table.insert(auto_exclude, "ts_ls")
   end
+  if type(configs) == "table" and configs.ty then
+    -- ty replaced basedpyright, which may still be installed
+    table.insert(auto_exclude, "basedpyright")
+  end
   require("mason-lspconfig").setup({
     -- Servers installed via Mason are enabled with vim.lsp.enable(), using the
     -- configs registered above.

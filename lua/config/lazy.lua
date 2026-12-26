@@ -56,10 +56,12 @@ local plugins = {
     cond = enabled(group, "img_clip"),
     event = "BufEnter",
   },
+  -- Not lazy: its lsp/*.lua files hold the servers' root markers, and a file
+  -- named on the command line starts its servers before VimEnter.
   {
     "neovim/nvim-lspconfig",
     cond = enabled(group, "lsp"),
-    event = "VimEnter",
+    lazy = false,
   },
   {
     "mason-org/mason.nvim",

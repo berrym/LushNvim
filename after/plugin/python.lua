@@ -1,11 +1,11 @@
 -- Python LSP configuration
--- Uses basedpyright for type checking/hover and ruff for linting/formatting
+-- Uses ty for type checking/hover and ruff for linting/formatting
 local utils = require("config.utils")
 local map = utils.map
 local group = utils.get_plugin_group()
 
 if utils.enabled(group, "lsp") then
-  -- Disable ruff's hover in favor of basedpyright (better documentation)
+  -- Disable ruff's hover in favor of ty (types and documentation)
   vim.api.nvim_create_autocmd("LspAttach", {
     group = vim.api.nvim_create_augroup("lsp_attach_disable_ruff_hover", { clear = true }),
     callback = function(args)
@@ -14,11 +14,10 @@ if utils.enabled(group, "lsp") then
         return
       end
       if client.name == "ruff" then
-        -- Disable hover in favor of basedpyright
         client.server_capabilities.hoverProvider = false
       end
     end,
-    desc = "LSP: Disable ruff hover (basedpyright provides better documentation)",
+    desc = "LSP: Disable ruff hover (ty provides types and documentation)",
   })
 
   -- Python-specific keybindings (only in Python buffers)

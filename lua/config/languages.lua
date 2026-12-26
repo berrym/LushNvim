@@ -57,24 +57,20 @@ M.bundles = {
     enable_plugins = {},
   },
   python = {
-    mason_null_ls = { "basedpyright", "ruff" },
+    -- ty: types, hover, completion, navigation. ruff: lint, imports, format.
+    -- Rules and the Python version belong in the project's pyproject.toml
+    -- ([tool.ty]) or ty.toml, where `ty check` reads them too.
+    mason_null_ls = { "ty", "ruff" },
     mason_dap = { "python" },
     treesitter = { "python" },
     formatting_servers = { "python" },
     lsp_configs = {
-      basedpyright = {
-        cmd = { "basedpyright-langserver", "--stdio" },
+      ty = {
+        cmd = { "ty", "server" },
         filetypes = { "python" },
         settings = {
-          basedpyright = {
-            disableOrganizeImports = true,
-            analysis = {
-              autoSearchPaths = true,
-              diagnosticMode = "openFilesOnly",
-              useLibraryCodeForTypes = true,
-              typeCheckingMode = "standard",
-              ignore = { "*" },
-            },
+          ty = {
+            diagnosticMode = "openFilesOnly",
           },
         },
       },
